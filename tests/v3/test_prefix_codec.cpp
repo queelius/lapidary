@@ -15,6 +15,7 @@
 
 #include <maph/codecs/prefix_codec.hpp>
 #include <maph/concepts/codec.hpp>
+#include <maph/detail/gf2.hpp>
 #include <maph/retrieval/encoded_retrieval.hpp>
 #include <maph/retrieval/ribbon_retrieval.hpp>
 
@@ -328,4 +329,48 @@ TEST_CASE("encode_random spreads stored patterns across class",
     // Should hit most of A's class with 10K samples.
     REQUIRE(hit_count > 100);
     REQUIRE(wrong_count == 0);
+}
+
+// ===== T2 span check: non-member outputs land in the stored-pattern span =====
+
+TEST_CASE("non-member outputs land exactly in the stored-pattern span (T2)",
+          "[prefix_codec][nonmember][span]") {
+    // Store k=3 distinct canonical patterns A,B,C; their GF(2) span has
+    // size 4. Every non-member output's canonical pattern must lie in W,
+    // and the observed non-member value frequencies must match the
+    // span-restricted prediction P(v) = |class(v) ∩ W| / |W|.
+    auto keys = make_keys(2000);
+    std::vector<V> values; values.reserve(keys.size());
+    for (size_t i = 0; i < keys.size(); ++i) values.push_back(static_cast<V>(i % 3)); // A,B,C
+    prefix_codec<V, 4> cdc({{V::A, 2}, {V::B, 2}, {V::C, 2}, {V::D, 2}}, V::A); // balanced length-2
+
+    using Enc = encoded_retrieval<ribbon_retrieval<4>, prefix_codec<V, 4>>;
+    auto built = Enc::builder(cdc).add_all(keys, values).build();
+    REQUIRE(built.has_value());
+
+    // W from the stored canonical patterns A,B,C.
+    std::vector<uint64_t> stored{ cdc.encode(V::A), cdc.encode(V::B), cdc.encode(V::C) };
+    auto basis = maph::detail::gf2_basis(stored);
+    auto span  = maph::detail::gf2_span(basis);
+
+    // (a) Every non-member output re-encodes into W.
+    const size_t N = 30000;
+    std::array<size_t, 4> counts{0,0,0,0};
+    for (size_t i = 0; i < N; ++i) {
+        V out = built->lookup("SPANCHK_" + std::to_string(i));
+        uint64_t pat = cdc.encode(out);
+        REQUIRE(maph::detail::gf2_in_span(pat, basis));
+        counts[static_cast<size_t>(out)]++;
+    }
+
+    // (b) Span-restricted prediction: P(v) = |class(v) ∩ W| / |W|.
+    // Enumerate W, decode each element, tally per value, normalize by |W|.
+    std::array<double, 4> predicted{0,0,0,0};
+    for (uint64_t p : span) predicted[static_cast<size_t>(cdc.decode(p))] += 1.0;
+    for (auto& q : predicted) q /= static_cast<double>(span.size());
+
+    for (size_t i = 0; i < 4; ++i) {
+        double obs = static_cast<double>(counts[i]) / static_cast<double>(N);
+        REQUIRE(std::abs(obs - predicted[i]) < 0.03);
+    }
 }
