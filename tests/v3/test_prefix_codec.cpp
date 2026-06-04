@@ -407,3 +407,111 @@ TEST_CASE("non-member outputs land exactly in the stored-pattern span (T2)",
         REQUIRE(std::abs(obs - predicted[i]) < 0.03);
     }
 }
+
+// ===== T4: the sharp codec-control threshold (transversality) =====
+//
+// This is a PURE linear-algebra check on the stored-pattern span W and the
+// codec; it does NOT build a ribbon structure. The bridge from W to actual
+// non-member queries is T1/T2 (R(z) = W; idealized output uniform on W),
+// already established and exercised by the [span]/[nonmember] tests above.
+//
+// Claim (T4) for the BALANCED length-2 codec on M=4, K=4. The codec
+// partitions GF(2)^4 into K=4 classes, each a coset of the homophone
+// subspace C = { patterns whose top log2(K)=2 codeword bits are zero }
+// (dim C = M - log2 K = 2, |C| = 4), so alpha(v) = |C|/2^M = 1/4 for every
+// value. Let pi project onto the quotient Q = GF(2)^M / C (the two codeword
+// bits); the K classes are the K points of Q. For the left-aligned canonical
+// patterns the stored patterns lie in a transversal of C (low bits zero), so
+// pi restricted to the stored patterns is injective and rank pi|_W equals
+// gf2_rank(stored). The predicted per-value mass is the step function
+//   q[v] = |class(v) intersect W| / |W| = 1/K' if pi(W) hits class v, else 0,
+// where K' = |pi(W)| = 2^(rank pi|_W). FULL control (q == alpha == 1/K for
+// every v) holds IFF rank pi|_W = log2 K, i.e. iff pi(W) = Q (transversal).
+// The transition is SHARP: below threshold the K' hit classes are each
+// OVER-weighted to 1/K' > 1/K and the remaining classes are exactly zero;
+// there is no intermediate regime.
+//
+// Canonical patterns confirmed by reading prefix_codec.hpp's canonical
+// assignment and by /tmp probe: with codes {A:2,B:2,C:2,D:2} (default A),
+// after the (length, value) sort the consecutive codewords 0,1,2,3 are
+// left-aligned into M=4 bits, giving exactly
+//   A = 0b0000, B = 0b0100, C = 0b1000, D = 0b1100,
+// each class of size 4, alpha = 1/4. (These are the same patterns the
+// [span] test and docs/CODESPACE_NONMEMBERS.md use.)
+TEST_CASE("T4: sharp codec-control threshold at rank == log2 K (transversality)",
+          "[prefix_codec][threshold]") {
+    // Balanced length-2 codec on M=4, K=4. Default A (matches [span] test).
+    prefix_codec<V, 4> cdc({{V::A, 2}, {V::B, 2}, {V::C, 2}, {V::D, 2}}, V::A);
+
+    // Confirm the exact canonical patterns before asserting anything on them.
+    REQUIRE(cdc.encode(V::A) == 0b0000u);
+    REQUIRE(cdc.encode(V::B) == 0b0100u);
+    REQUIRE(cdc.encode(V::C) == 0b1000u);
+    REQUIRE(cdc.encode(V::D) == 0b1100u);
+    // Each class has size 4, alpha = 1/4.
+    REQUIRE(cdc.codespace_share(V::A) == 0.25);
+    REQUIRE(cdc.codespace_share(V::B) == 0.25);
+    REQUIRE(cdc.codespace_share(V::C) == 0.25);
+    REQUIRE(cdc.codespace_share(V::D) == 0.25);
+
+    // Helper: predicted per-value mass q[v] = |class(v) intersect W| / |W|,
+    // computed by enumerating W = gf2_span(gf2_basis(stored)), decoding each
+    // element through the codec, tallying per value, and normalizing by |W|.
+    // This is the exact rational mass over the enumerated span (T1's formula),
+    // so it can be compared with exact equality up to a tiny tolerance.
+    auto predicted_mass = [&](const std::vector<uint64_t>& stored) {
+        auto basis = maph::detail::gf2_basis(stored);
+        auto span = maph::detail::gf2_span(basis);
+        std::array<double, 4> q{0.0, 0.0, 0.0, 0.0};
+        for (uint64_t p : span) {
+            q[static_cast<size_t>(cdc.decode(p))] += 1.0;
+        }
+        for (auto& x : q) x /= static_cast<double>(span.size());
+        return q;
+    };
+
+    // Exact-rational comparison: the masses are dyadic rationals over |W|,
+    // so any nonzero tolerance below the smallest gap (here 1/4) is exact.
+    constexpr double EXACT = 1e-9;
+
+    SECTION("below threshold: rank 1 < log2 K = 2 -> hit classes over-weighted, misses zero") {
+        // Store values {A, B} only -> canonical patterns {0000, 0100}.
+        std::vector<uint64_t> stored{cdc.encode(V::A), cdc.encode(V::B)};
+
+        // rank pi|_W = gf2_rank(stored) = 1, strictly below log2 K = 2.
+        REQUIRE(maph::detail::gf2_rank(stored) == 1u);
+
+        auto q = predicted_mass(stored);
+        // K' = |pi(W)| = 2^1 = 2 hit classes (A, B); each gets 1/K' = 1/2,
+        // STRICTLY GREATER than alpha = 1/4. The non-hit classes C, D get
+        // exactly zero. This is the sharp under-threshold signature.
+        REQUIRE(std::abs(q[static_cast<size_t>(V::A)] - 0.5) < EXACT);
+        REQUIRE(std::abs(q[static_cast<size_t>(V::B)] - 0.5) < EXACT);
+        REQUIRE(q[static_cast<size_t>(V::C)] == 0.0);  // class C missed: exactly zero
+        REQUIRE(q[static_cast<size_t>(V::D)] == 0.0);  // class D missed: exactly zero
+        // The hit-class mass is over-weighted by the factor K/K' = 4/2 = 2.
+        REQUIRE(q[static_cast<size_t>(V::A)] > cdc.codespace_share(V::A));
+        REQUIRE(q[static_cast<size_t>(V::B)] > cdc.codespace_share(V::B));
+    }
+
+    SECTION("at threshold: rank 2 == log2 K -> full control, alpha for all four") {
+        // Store values {A, B, C} -> canonical patterns {0000, 0100, 1000}.
+        std::vector<uint64_t> stored{cdc.encode(V::A), cdc.encode(V::B), cdc.encode(V::C)};
+
+        // rank pi|_W = gf2_rank(stored) = 2 = log2 K: pi(W) = Q (surjective).
+        REQUIRE(maph::detail::gf2_rank(stored) == 2u);
+
+        auto q = predicted_mass(stored);
+        // FULL control: every class hit, each mass = alpha = 1/K = 1/4. Note D
+        // is hit although never stored, because 1100 = 0100 XOR 1000 is in W;
+        // membership of a class in pi(W) is what matters, not storage.
+        REQUIRE(std::abs(q[static_cast<size_t>(V::A)] - 0.25) < EXACT);
+        REQUIRE(std::abs(q[static_cast<size_t>(V::B)] - 0.25) < EXACT);
+        REQUIRE(std::abs(q[static_cast<size_t>(V::C)] - 0.25) < EXACT);
+        REQUIRE(std::abs(q[static_cast<size_t>(V::D)] - 0.25) < EXACT);
+        // Each equals the codec's codespace share (the transversal condition).
+        for (V v : {V::A, V::B, V::C, V::D}) {
+            REQUIRE(std::abs(q[static_cast<size_t>(v)] - cdc.codespace_share(v)) < EXACT);
+        }
+    }
+}

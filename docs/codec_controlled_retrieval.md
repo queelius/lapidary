@@ -7,8 +7,9 @@ states and proves the underlying claims rigorously. It is destined to
 become the mathematical substance of the towell2026codec paper. The
 results are organized as a sequence of theorems T1 through T5; this file
 currently establishes T1 and T2 (the idealized uniformity result on the
-stored-pattern span) and T3 (frequency independence). T4 (the sharp span
-threshold), T5 (the real-incidence deviation), and the security model are
+stored-pattern span), T3 (frequency independence), and T4 (the sharp
+codec-control threshold, stated as transversality of W to the codec's class
+partition). T5 (the real-incidence deviation) and the security model are
 added by later sections.
 
 Throughout, all arithmetic on patterns is over the field GF(2): vector
@@ -435,3 +436,207 @@ value. The test confirms both predictions of T3 directly:
    codec's class shares 0.50 / 0.25 / 0.25, as T1 predicts. The contrastive
    test is thus the joint empirical confirmation of T1, T2, and T3 on a
    shared support: same codec, same W, frequency-invariant output.
+
+## T4: the sharp codec-control threshold
+
+T1 gives the idealized non-member law P(out = v) = |class(v) intersect W| / |W|. T3 shows
+that law depends only on the value support (through W) and the codec. T4 answers the next
+question precisely: for which supports does that law equal the codec's own codespace shares,
+P(out = v) = alpha(v) for EVERY v ("full codec control"), and what happens at the boundary. The
+answer is a single sharp threshold stated as a transversality condition between W and the codec's
+class partition, with NO intermediate regime: control is all (every class at its share) or
+graded-but-degenerate (a strict subset of classes, each over-weighted by the same factor, the rest
+exactly zero).
+
+### Setup: a balanced linear codec and its class partition
+
+We work with a BALANCED linear codec: all K = 2^(log2 K) values have codewords of equal length
+log2 K, so each class has the same size and alpha(v) = 1/K for every v. For prefix_codec this is the
+case of equal codeword lengths (e.g. the length-2 codec on M = 4, K = 4). "Linear" here is a
+property of the class partition, made precise as follows.
+
+Let C be the homophone subspace, the set of M-bit patterns whose top log2 K codeword bits are zero:
+
+    C = { p in GF(2)^M : the top log2 K bits of p are 0 }.
+
+C is a GF(2) subspace of dimension M - log2 K, with |C| = 2^(M - log2 K). The key structural fact
+about a balanced linear codec is that its classes are exactly the cosets of C: two patterns decode
+to the same value iff they share the same top log2 K codeword bits, iff they differ by an element of
+C. So each class is a coset t + C of size |C|, and
+
+    alpha(v) = |class(v)| / 2^M = |C| / 2^M = 2^(-log2 K) = 1/K.
+
+Form the value quotient
+
+    Q = GF(2)^M / C,
+
+a GF(2) vector space of dimension log2 K, whose K points are precisely the K classes (the cosets of
+C). Let
+
+    pi : GF(2)^M -> Q
+
+be the quotient map (concretely, projection onto the top log2 K codeword bits, discarding the low
+M - log2 K within-class bits). Then pi(p) names the class of p, and pi is GF(2)-linear and surjective
+with kernel C.
+
+For prefix_codec specifically the canonical patterns are LEFT-ALIGNED: encode(v) places v's codeword
+in the top log2 K bits and zeros the low M - log2 K bits. So the canonical patterns lie in a
+transversal of C (the "low bits zero" transversal), and pi is INJECTIVE on the set of canonical
+patterns: distinct values have distinct codewords, hence distinct images under pi. We use this at the
+end to identify rank pi|_W with gf2_rank of the stored canonical patterns.
+
+### Key lemma (subspace meets coset)
+
+LEMMA. Let W be a GF(2) subspace of GF(2)^M and let t + C be any coset of the subspace C. Then the
+intersection W intersect (t + C) is either empty or a coset of the subspace W intersect C; in
+particular its size is either 0 or |W intersect C|, a constant independent of t.
+
+PROOF. If W intersect (t + C) is empty there is nothing to prove. Otherwise pick
+w0 in W intersect (t + C). We claim W intersect (t + C) = w0 + (W intersect C). For the forward
+inclusion, take any w in W intersect (t + C). Both w and w0 lie in W, so w XOR w0 lies in W (W is a
+subspace). Both lie in t + C, so w XOR w0 lies in (t + C) XOR (t + C) = C (the coset difference of a
+coset of C is C: (t + c1) XOR (t + c2) = c1 XOR c2 in C). Hence w XOR w0 lies in W intersect C, so
+w = w0 XOR (w XOR w0) lies in w0 + (W intersect C). For the reverse inclusion, any
+w0 XOR u with u in W intersect C lies in W (both terms in W) and in t + C (w0 in t + C and u in C, so
+w0 XOR u in t + C). Thus the intersection is the coset w0 + (W intersect C), of size
+|W intersect C|. QED.
+
+The lemma is the crux: it says a subspace meets every class it touches in the SAME number of points,
+so the per-class mass is a two-valued quantity (a fixed positive constant on hit classes, zero on
+missed classes). There is no room for a class to be partially filled at some intermediate density.
+
+### The mass on each class is 0 or 1/K'
+
+Apply the lemma with the classes class(v) = t_v + C. The per-class mass under T1 is
+
+    q(v) = |class(v) intersect W| / |W|,
+
+which by the lemma is 0 if W misses class(v), and |W intersect C| / |W| (the same value for every hit
+class) otherwise. A class v is hit iff some w in W has pi(w) = pi(t_v), i.e. iff the class (as a point
+of Q) lies in the image pi(W). So the number of hit classes is
+
+    K' := |pi(W)| = 2^(rank pi|_W),
+
+the size of the image of W under pi (a subspace of Q, hence a power of two).
+
+To evaluate the constant hit-class mass, restrict pi to W. The restriction pi|_W : W -> Q is a
+GF(2)-linear map with image pi(W) and kernel { w in W : pi(w) = 0 } = W intersect C. The first
+isomorphism theorem (equivalently rank-nullity over GF(2), or a direct coset count) gives the
+counting identity
+
+    |W| = |pi(W)| * |W intersect C| = K' * |W intersect C|.
+
+Therefore the constant hit-class mass is
+
+    |W intersect C| / |W| = 1 / |pi(W)| = 1 / K'.
+
+So the entire idealized law is the step function
+
+    q(v) = 1/K'   if class v is hit (pi(t_v) in pi(W)),
+    q(v) = 0      if class v is missed,
+
+with exactly K' classes hit. These K' values sum to K' * (1/K') = 1, as a probability law must.
+
+### Full control iff transversality (rank pi|_W = log2 K), and sharpness
+
+Full codec control means q(v) = alpha(v) = 1/K for EVERY value v. From the step function this
+requires two things at once: every class is hit (no zero entry), and the common hit-class mass equals
+1/K, i.e. 1/K' = 1/K, i.e. K' = K. Both hold iff pi(W) = Q, the whole quotient, equivalently
+
+    rank pi|_W = log2 K.
+
+This is the TRANSVERSALITY condition: W is transversal to the class partition exactly when its image
+under the class-naming projection pi is all of Q (W meets every coset of C). Equivalently, the
+projection of W onto the value quotient Q = GF(2)^M / C is surjective.
+
+SHARPNESS. The transition is a step in K' = 2^(rank pi|_W) and is therefore a step in the entire mass
+vector q. As soon as pi(W) is a PROPER subspace of Q (K' < K, i.e. rank pi|_W < log2 K) there is no
+partial credit and no graded approach to alpha:
+
+  - the K' hit classes are each OVER-weighted to 1/K' which is STRICTLY GREATER than alpha = 1/K (by
+    the exact factor K/K' > 1, since K' < K), and
+  - the K - K' missed classes are EXACTLY zero, not small.
+
+Raising K' to the next attainable value (the next power of two) is the only way the vector can change;
+it jumps discontinuously. There is no intermediate regime in which some class sits strictly between 0
+and 1/K, nor one in which the hit classes drift gradually toward alpha. The mass vector is a step
+function of the single integer rank pi|_W, flipping to the flat 1/K profile precisely at
+rank pi|_W = log2 K.
+
+### Connection to the canonical-pattern picture and the engineering rule
+
+For prefix_codec the canonical patterns are left-aligned (low M - log2 K bits zero), so the stored
+canonical patterns lie in the "low bits zero" transversal of C, on which pi is injective. Two stored
+canonical patterns are equal modulo C iff they are equal as patterns (their low bits already agree, at
+zero), so a GF(2) dependence among the stored patterns holds iff the corresponding dependence holds
+among their pi-images. Hence
+
+    rank pi|_W = rank of { pi(stored patterns) } = gf2_rank(stored canonical patterns),
+
+the ordinary GF(2) rank of the stored patterns computed by gf2_rank. The transversality threshold
+rank pi|_W = log2 K becomes the concrete, checkable condition
+
+    gf2_rank(stored canonical patterns) = log2 K.
+
+This is exactly the engineering rule of docs/CODESPACE_NONMEMBERS.md: store at least log2 K linearly
+independent canonical patterns (equivalently, enough distinct values that the stored codewords span
+the full log2 K codeword bits). Below that rank, control is lost in the sharp way above; at or above
+it (rank saturates at log2 K, since pi(W) is a subspace of the log2 K-dimensional Q), control is full.
+
+WORKED INSTANCE (the Step-1 check). For the balanced length-2 codec on M = 4, K = 4, the canonical
+patterns are A = 0b0000, B = 0b0100, C = 0b1000, D = 0b1100 (confirmed by reading prefix_codec's
+canonical assignment: codewords 0, 1, 2, 3 left-aligned into 4 bits), each class of size 4,
+alpha = 1/4. Here log2 K = 2 and C = { 0000, 0001, 0010, 0011 } (top two bits zero), |C| = 4.
+
+  - Store values {A, B}: stored patterns {0000, 0100}, gf2_rank = 1 < log2 K = 2. The span is
+    W = {0000, 0100}, K' = |pi(W)| = 2 hit classes. Predicted mass [A, B, C, D] = [1/2, 1/2, 0, 0]:
+    the two hit classes A, B are over-weighted to 1/K' = 1/2 (twice alpha), and C, D are exactly zero.
+  - Store values {A, B, C}: stored patterns {0000, 0100, 1000}, gf2_rank = 2 = log2 K. Now D = 1100 =
+    0100 XOR 1000 lies in W even though it was never stored, so W = {0000, 0100, 1000, 1100} = a full
+    transversal-completion: pi(W) = Q, K' = 4. Predicted mass [1/4, 1/4, 1/4, 1/4] = alpha for all
+    four values. This is full control, and it confirms that what matters is membership of a class in
+    pi(W), not whether that class's value was stored.
+
+These are the two vectors the `[threshold]` check asserts EXACTLY (tolerance 1e-9, since the masses are
+dyadic rationals over the enumerated |W|): rank 1 gives [1/2, 1/2, 0, 0] and rank 2 gives
+[1/4, 1/4, 1/4, 1/4], with gf2_rank pinned at 1 and 2 respectively, tying the flip to the rank
+crossing log2 K. The same M = 4 patterns are the worked example in docs/CODESPACE_NONMEMBERS.md and the
+[span] test's balanced length-2 codec.
+
+### Remark: the general (skewed / variable-length) codec
+
+The clean coset-counting argument above uses one feature of the balanced case essentially: a SINGLE
+homophone subspace C describes the whole partition, so every class is a coset of the same subspace and
+the subspace-meets-coset lemma applies uniformly. For a SKEWED codec (variable codeword lengths, as in
+a genuine Huffman code) the classes have UNEQUAL sizes 2^(M - l_v) and are cosets of DIFFERENT
+subspaces (the within-class directions of value v are the low M - l_v bits, a subspace C_v whose
+dimension depends on l_v). There is no common C, so the lemma does not apply uniformly and the mass
+need not be two-valued: different classes can carry different positive densities, and a graded regime
+is possible in principle.
+
+The full-control condition still has a clean abstract statement: control holds iff for every value v,
+
+    |class(v) intersect W| / |W| = alpha(v),
+
+i.e. W meets each class in proportion to that class's size. This is a "W is in general position with
+respect to the (unequal) class partition" condition. But characterizing WHICH supports W achieve it,
+and describing the failure modes (is the skewed transition still sharp, or genuinely graded?), is not
+settled by the balanced argument and we do NOT claim it here. We state the balanced threshold as the
+proven, sharp result and explicitly DEFER a full characterization of the skewed case as open. (This
+matches the risk note in the research plan: the skewed generalization is the part of T4 most likely to
+hide subtlety, and we decline to overclaim it.)
+
+### Summary of T4
+
+- For a balanced linear codec (K classes, each a coset of the homophone subspace C, alpha = 1/K), the
+  idealized non-member mass on each class is the step function: 1/K' on each of the K' = |pi(W)| hit
+  classes, 0 on the rest, where pi : GF(2)^M -> Q = GF(2)^M / C is the class-naming projection.
+- FULL codec control (mass = alpha = 1/K for every class) holds IFF W is transversal to the class
+  partition, i.e. pi(W) = Q, i.e. rank pi|_W = log2 K. For prefix_codec's left-aligned canonical
+  patterns this is gf2_rank(stored patterns) = log2 K.
+- The threshold is SHARP. Below it (rank pi|_W < log2 K) the K' hit classes are each over-weighted by
+  the factor K/K' > 1 and the K - K' missed classes are exactly zero; there is no intermediate regime.
+  The transition is a step in the integer rank pi|_W.
+- The skewed (variable-length) codec lacks a single homophone subspace; the abstract full-control
+  condition is "W meets each class in proportion to its size," and a complete characterization
+  (including whether sharpness survives) is deferred as open.
