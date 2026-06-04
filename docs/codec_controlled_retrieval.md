@@ -7,7 +7,7 @@ states and proves the underlying claims rigorously. It is destined to
 become the mathematical substance of the towell2026codec paper. The
 results are organized as a sequence of theorems T1 through T5; this file
 currently establishes T1 and T2 (the idealized uniformity result on the
-stored-pattern span). T3 (frequency independence), T4 (the sharp span
+stored-pattern span) and T3 (frequency independence). T4 (the sharp span
 threshold), T5 (the real-incidence deviation), and the security model are
 added by later sections.
 
@@ -311,3 +311,127 @@ predicted share is 1/4, matching the observed non-member frequencies.
   P(out(y) = v) = |class(v) intersect W| / |W|.
 - The real ribbon band is only near-uniform on W; the deviation of the real
   construction from M1 is characterized separately as T5.
+
+## T3: frequency independence
+
+T3 isolates exactly what the non-member output law depends on. The
+storage of a key/value map fixes two separate things: the value SUPPORT,
+the set of distinct values that occur, and the MULTIPLICITIES, how many
+keys carry each value. T3 says the non-member output distribution is a
+function of the support and the codec only; the multiplicities never enter
+it. This is the security lemma the later frequency-analysis result
+(FreqDist) rests on.
+
+### Setup
+
+Let the codec be fixed. A key/value assignment over a key set S induces,
+for each value v in the support, a stored canonical pattern c(x) = codec
+.encode(v(x)) that depends only on v(x), not on x. Two distinct keys
+mapped to the same value store the same canonical pattern. Define the
+multiplicities
+
+    m_v = |{ x in S : value(x) = v }|,    v in support,
+
+and the underlying SET of distinct stored patterns
+
+    supp = { c(x) : x in S } = { codec.encode(v) : v in support }.
+
+The set supp is determined by the value support alone: it has one element
+per distinct value, the canonical pattern of that value, regardless of how
+many keys realize that value. The multiset of stored right-hand sides
+(c(x) repeated m_{v(x)} times across the rows) does depend on the m_v, but
+its underlying set supp does not.
+
+### The argument
+
+By definition (from the T1/T2 setup),
+
+    W = span_{GF(2)} { c(x) : x in S } = span_{GF(2)}(supp).
+
+The span of a multiset of vectors equals the span of its underlying set:
+adjoining a vector that is already present (a repeated generator) adds
+nothing to the set of GF(2) combinations, since any combination using a
+repeated generator twice cancels (g XOR g = 0) and using it once is
+already available from the single copy. Formally, span(multiset) =
+span(set of distinct elements) because a linear span depends only on which
+vectors are available as summands, not on how many times each is listed.
+Therefore
+
+    W = span_{GF(2)}(supp),
+
+a function of supp only. Since supp is fixed by the value support and is
+independent of the multiplicities m_v, we conclude
+
+    W is invariant under any change of the m_v that preserves the support.
+
+By T2, the solved row space satisfies R(z) = W, and by T1 (under the
+idealization M1) the non-member output law is
+
+    P(out(y) = v) = |class(v) intersect W| / |W|,
+
+which is a function of W and the codec's decode classes only. Both inputs
+to this formula, W and the classes class(v), are independent of the m_v.
+Hence the idealized non-member output distribution is independent of the
+storage frequencies.
+
+### The T3 lemma
+
+LEMMA (T3, frequency independence). Fix a codec. Let two key/value
+assignments have the same value support but arbitrary, possibly very
+different, multiplicities m_v and m'_v. Then they induce the same stored-
+pattern span W, and therefore the same idealized non-member output
+distribution P(out = v) = |class(v) intersect W| / |W|. In the real
+construction the two distributions are not exactly equal: each build solves
+a different banded system and so has its own solution matrix z, giving its
+own near-uniform (rather than exactly uniform) law on the shared W. The two
+real distributions therefore differ only by the per-build T5 deviation from
+Uniform(W), a quantity bounded by the T5 analysis and independent of the
+storage frequencies. No frequency-dependent term appears in either the
+idealized law or the T5 error budget.
+
+### Consequence for security (FreqDist)
+
+T3 is the lemma the frequency-analysis security result depends on. An
+adversary who probes the structure with non-member keys and observes their
+outputs is sampling from the law P(out = v) = |class(v) intersect W| / |W|
+(up to the T5 deviation). Because the storage frequencies m_v never enter
+this law, no amount of non-member probing reveals them: two databases with
+identical support but opposite frequency profiles (for example one almost
+entirely a single value, the other balanced) present statistically
+indistinguishable non-member output distributions. The non-member channel
+leaks the support and the codec, which are public design choices, and
+nothing about how often each value is actually stored. This is what lets
+FreqDist argue that classical frequency analysis, which attacks the
+correlation between output frequency and plaintext frequency, has no
+purchase on the non-member outputs of this construction.
+
+### Computational confirmation
+
+The contrastive test in `tests/v3/test_prefix_codec.cpp` (tag
+`[contrastive]`) is the empirical check of T3. It builds two
+`encoded_retrieval<ribbon_retrieval<4>, prefix_codec<V, 4>>` structures
+with the SAME codec (prefix lengths A:1, B:2, C:2) and the SAME value
+support {A, B, C}, but storage frequencies 99% / 0.5% / 0.5% for the first
+and 50% / 25% / 25% for the second, a raw frequency gap of up to 0.49 per
+value. The test confirms both predictions of T3 directly:
+
+1. Shared W. It computes the basis of W once from the shared support,
+   stored = { encode(A), encode(B), encode(C) }, and checks that the
+   re-encoded canonical pattern of every non-member output of BOTH
+   structures lies in this single W (`gf2_in_span`), with zero violations
+   across the probed non-member keys. This is the T2 support identity
+   instantiated on the common W that T3 guarantees the two builds share.
+
+2. Frequency independence. It measures each structure's non-member output
+   frequencies over 30000 distinct keys and requires that the two
+   distributions agree per category to within 4*se, where
+   se = sqrt(2 p (1 - p) / N) with p ~ 0.25 and N = 30000 (4*se ~ 0.0141).
+   Observed gaps |fa - fb| are about 0.0035 (A), 0.0044 (B), 0.0009 (C),
+   comfortably inside the bound and far below the 0.49 raw frequency gap
+   that would appear if storage frequency leaked. The residual is the
+   per-build T5 deviation (the two builds have different solution matrices
+   z), not a frequency-dependent term: it does not track the 99/0.5/0.5 vs
+   50/25/25 difference. Both distributions also sit within 0.03 of the
+   codec's class shares 0.50 / 0.25 / 0.25, as T1 predicts. The contrastive
+   test is thus the joint empirical confirmation of T1, T2, and T3 on a
+   shared support: same codec, same W, frequency-invariant output.

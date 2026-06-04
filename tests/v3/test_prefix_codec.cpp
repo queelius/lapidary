@@ -300,10 +300,43 @@ TEST_CASE("non-member distribution: same codec, different storage frequencies",
     REQUIRE(std::abs(fb[1] - 0.25) < 0.03);
     REQUIRE(std::abs(fb[2] - 0.25) < 0.03);
 
-    // And they should be close to each other (within ~5% per category).
-    REQUIRE(std::abs(fa[0] - fb[0]) < 0.05);
-    REQUIRE(std::abs(fa[1] - fb[1]) < 0.05);
-    REQUIRE(std::abs(fa[2] - fb[2]) < 0.05);
+    // ===== T3: frequency independence (explicit check) =====
+    //
+    // T3 says W = span_GF(2){ c(x) : x in S } depends only on the SET of
+    // distinct stored canonical patterns, not on their multiplicities. The
+    // two structures share the codec and the value support {A,B,C} but have
+    // radically different storage frequencies (99/0.5/0.5 vs 50/25/25), so by
+    // T3 they share the same W and (by T1/T2) the same idealized non-member
+    // output law. We verify both directly.
+
+    // W from the SHARED support, computed once (multiplicities irrelevant).
+    std::vector<uint64_t> stored{cdc.encode(V::A), cdc.encode(V::B), cdc.encode(V::C)};
+    auto basis = maph::detail::gf2_basis(stored);
+
+    // Both structures' non-member outputs must re-encode into this same W,
+    // independent of which storage frequencies produced each build.
+    const size_t N_span = 3000;
+    for (size_t i = 0; i < N_span; ++i) {
+        V out_a = built_a->lookup("SPAN_A_" + std::to_string(i));
+        V out_b = built_b->lookup("SPAN_B_" + std::to_string(i));
+        REQUIRE(maph::detail::gf2_in_span(cdc.encode(out_a), basis));
+        REQUIRE(maph::detail::gf2_in_span(cdc.encode(out_b), basis));
+    }
+
+    // Independence: the two non-member distributions agree to sampling-noise
+    // scale, far tighter than the old 0.05 bound. The difference of two
+    // independent frequency estimates each ~ p with N=30000 samples has
+    // standard error se = sqrt(2 p (1-p) / N); for p ~ 0.25, se ~ 0.0035. We
+    // target 4*se (~0.014) per category. Any residual is the per-build T5
+    // deviation from uniform-on-W (each build has its own solution matrix z),
+    // NOT a storage-frequency effect: if frequency leaked, fa and fb would
+    // track the 99/0.5/0.5 vs 50/25/25 gap, which is orders of magnitude
+    // larger than 4*se.
+    for (size_t i = 0; i < 3; ++i) {
+        double p = 0.25;
+        double se = std::sqrt(2.0 * p * (1.0 - p) / 30000.0);
+        REQUIRE(std::abs(fa[i] - fb[i]) < 4.0 * se);
+    }
 }
 
 TEST_CASE("encode_random spreads stored patterns across class",
