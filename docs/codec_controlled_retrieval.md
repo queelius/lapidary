@@ -569,7 +569,19 @@ For prefix_codec the canonical patterns are left-aligned (low M - log2 K bits ze
 canonical patterns lie in the "low bits zero" transversal of C, on which pi is injective. Two stored
 canonical patterns are equal modulo C iff they are equal as patterns (their low bits already agree, at
 zero), so a GF(2) dependence among the stored patterns holds iff the corresponding dependence holds
-among their pi-images. Hence
+among their pi-images.
+
+The step from "pi injective on stored patterns" to "rank pi|_W = gf2_rank(stored patterns)" requires
+pi to be injective on ALL of W, not just on the generating set. This follows from the transversal
+containment: the canonical patterns lie in the transversal T = { p in GF(2)^M : the low M - log2 K
+bits of p are zero }, which is itself a subspace of GF(2)^M with T intersect C = {0} (an element
+of T has its low M - log2 K bits zero; an element of C has its top log2 K bits zero; the only
+pattern satisfying both conditions is 0). Since the stored patterns lie in T and T is a subspace,
+W = span(stored patterns) is contained in T, and therefore W intersect C subset T intersect C = {0},
+so W intersect C = {0}. With W intersect C = {0} the kernel of pi|_W is trivial, meaning pi is
+injective on all of W, so |pi(W)| = |W| and rank pi|_W = dim W = gf2_rank(stored canonical patterns).
+
+Hence
 
     rank pi|_W = rank of { pi(stored patterns) } = gf2_rank(stored canonical patterns),
 
@@ -600,7 +612,11 @@ alpha = 1/4. Here log2 K = 2 and C = { 0000, 0001, 0010, 0011 } (top two bits ze
 These are the two vectors the `[threshold]` check asserts EXACTLY (tolerance 1e-9, since the masses are
 dyadic rationals over the enumerated |W|): rank 1 gives [1/2, 1/2, 0, 0] and rank 2 gives
 [1/4, 1/4, 1/4, 1/4], with gf2_rank pinned at 1 and 2 respectively, tying the flip to the rank
-crossing log2 K. The same M = 4 patterns are the worked example in docs/CODESPACE_NONMEMBERS.md and the
+crossing log2 K. Note: the hit-class mass is in general 1/K' = |W intersect C| / |W|, not
+1 / |W|. It coincides with 1 / |W| in these instances ONLY because the stored canonical patterns
+are left-aligned, giving W intersect C = {0} (as shown above), so |W intersect C| = 1 and
+K' = |W| / 1 = |W|. For an arbitrary W (not contained in the "low bits zero" transversal T),
+the correct per-hit-class mass is |W intersect C| / |W| = 1 / K', which need not equal 1 / |W|. The same M = 4 patterns are the worked example in docs/CODESPACE_NONMEMBERS.md and the
 [span] test's balanced length-2 codec.
 
 ### Remark: the general (skewed / variable-length) codec
@@ -611,8 +627,11 @@ the subspace-meets-coset lemma applies uniformly. For a SKEWED codec (variable c
 a genuine Huffman code) the classes have UNEQUAL sizes 2^(M - l_v) and are cosets of DIFFERENT
 subspaces (the within-class directions of value v are the low M - l_v bits, a subspace C_v whose
 dimension depends on l_v). There is no common C, so the lemma does not apply uniformly and the mass
-need not be two-valued: different classes can carry different positive densities, and a graded regime
-is possible in principle.
+need not be two-valued: different classes can carry different positive densities. Concretely, the
+single-subspace lemma's two-valued conclusion (mass is 0 or the same constant 1/K' on every hit
+class) no longer applies, because that conclusion depends on ALL classes being cosets of the SAME C.
+Whether a genuinely graded regime (distinct positive masses on distinct hit classes) is achievable
+for some specific skewed codec and some W is not established here and we do not claim it.
 
 The full-control condition still has a clean abstract statement: control holds iff for every value v,
 
