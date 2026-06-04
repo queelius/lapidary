@@ -50,3 +50,7 @@ maph_add_benchmark(bench_bloomier)
 
 # Codec uniformity: storage diversity vs non-member distribution.
 maph_add_benchmark(bench_codec_uniformity)
+
+# E1 span-threshold: GF(2) rank of stored patterns vs non-member TV, with
+# replication and confidence intervals. Uses codec_experiment.hpp.
+maph_add_benchmark(bench_codec_span)
