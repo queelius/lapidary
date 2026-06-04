@@ -70,9 +70,10 @@ patterns. We also use the row space of z,
 which is exactly the set of all GF(2) combinations of the rows of z.
 
 The claim of T2 is that the set of values a non-member query can return,
-after decoding, is governed by W; the claim of T1 is that under an
-idealized incidence model the pre-decoding output a_y^T z is uniform on W.
-Together they give the formula
+after decoding, is governed by W; specifically R(z) = W and the reachable
+outputs lie in and span W. The claim of T1 is that under an idealized
+model (M1), which posits a_y^T z ~ Uniform(W) directly on that support, the
+pre-decoding output is uniform on W. Together they give the formula
 
     P(out(y) = v) = |class(v) intersect W| / |W|,
 
@@ -97,11 +98,16 @@ contained in R(z) (R(z) is closed under XOR). Hence
 
     W subset R(z).
 
-### Step 3: R(z), restricted to reachable queries, equals W
+### Step 3: the row space satisfies R(z) = W, and reachable outputs span W
 
-We now show the reachable outputs do not escape W, so that combined with
-Step 2 the reachable output set is exactly W. The argument is a direct
-reading of how the builder fills z.
+We now show that every row of z lies in W, hence R(z) subset W; combined
+with Step 2 (W subset R(z)) this gives the row-space identity R(z) = W.
+For the reachable outputs specifically we prove only what is true: they are
+contained in W and they span W (each stored generator c(x) is reachable by
+its own member key x). We do NOT claim the reachable set equals W as a raw
+set: a non-generator element of W need not be the output a_y^T z of any
+single band-indicator a_y. The argument is a direct reading of how the
+builder fills z.
 
 Read the back-substitution block of `build()`:
 
@@ -126,14 +132,19 @@ zero pattern is in W trivially (0 = empty XOR of generators).
 { c(x) }, hence lies in W. During forward elimination the right-hand side
 carried for each pivot, `pivot_value[col]`, is built only from the stored
 values v of the incoming rows by the update `v = v ^ pivot_value[col]`,
-starting from v = r.value = c(x) for the row of some x in S. So every
-`pivot_value[col]` is an XOR of some subset of { c(x) }, an element of W.
-Back-substitution then sets `solution_[col]` to `pivot_value[col]` XORed
-with already-assigned downstream entries `solution_[ref]`. By induction on
-decreasing `col` (the loop runs from the largest column down, and each
-referenced `ref = col + offset + bit > col` was assigned in an earlier
-iteration), each `solution_[col]` is an XOR of elements of W, hence itself
-in W (W is closed under XOR).
+starting from v = r.value = c(x) for the row of some x in S. By the same
+closed-under-XOR induction used below, each `pivot_value[col]` accumulates
+XORs of the c(x) and of other (earlier) `pivot_value` entries, which are
+themselves XORs of the c(x); so every `pivot_value[col]` is an XOR of some
+subset of { c(x) }, an element of W. Back-substitution then sets
+`solution_[col]` to `pivot_value[col]` XORed with already-assigned
+downstream entries `solution_[ref]`. By induction on decreasing `col` (the
+loop runs from the largest column down, and each referenced
+`ref = col + offset + bit > col` was assigned in an earlier iteration),
+each `solution_[col]` is an XOR of elements of W, hence itself in W (W is
+closed under XOR). Out-of-range references (`ref >= num_rows`) are dropped
+by the builder and contribute 0, which is in W, so they preserve the
+in-W property.
 
 By (P1) and (P2) every row of z is an element of W:
 
@@ -141,14 +152,25 @@ By (P1) and (P2) every row of z is an element of W:
 
 A query output a_y^T z is an XOR of rows of z, so it is an XOR of elements
 of W, hence in W. This holds for every key y. Therefore the reachable
-output set { a_y^T z : y any key } is contained in W. Combined with Step 2
-(W subset R(z), and indeed every generator c(x) of W is itself a reachable
-output a_x^T z), the reachable output set is exactly W:
+output set is contained in W:
 
-    { a_y^T z : y any key } = W.
+    { a_y^T z : y any key } subset W.
 
-Equivalently R(z) = W: by (P1)/(P2) the rows of z lie in W so
-R(z) subset W, and by Step 2 W subset R(z).
+Moreover the reachable outputs span W: every generator c(x) of W is itself
+a reachable output a_x^T z (the member key x realizes its own stored
+pattern), so W = span{ c(x) } subset span{ a_y^T z : y any key }. The
+reachable set therefore spans W without necessarily equalling it as a raw
+set: a non-generator w in W (an XOR of two or more c(x)) need not be the
+output of any single band-indicator a_y.
+
+For the full row space the identity is exact: by (P1)/(P2) the rows of z
+lie in W so R(z) subset W, and by Step 2 W subset R(z). Hence
+
+    R(z) = W.
+
+This is the proven T2 invariant. Here R(z) = { a^T z : a in {0,1}^m } ranges
+over ALL coefficient vectors, not only the realizable band-indicators a_y;
+that full quantification is what makes the equality hold.
 
 Genericity condition (stated explicitly). Step 3 relies on exactly two
 facts about the solved instance: (a) free slots are zero, and (b) every
@@ -161,55 +183,91 @@ There is no step in the builder that injects a pattern outside W into z
 Should a future builder variant fill free slots with nonzero patterns, or
 add a non-W constant to the right-hand sides, this step would fail and the
 reachable set could exceed W; the property is therefore a property of this
-builder, not of ribbon retrieval in the abstract. The Step-1 computational
-check in `tests/v3/test_prefix_codec.cpp` (tag `[span]`) confirms R(z) = W
-holds on built instances: across 30000 distinct non-member queries every
-output's re-encoded canonical pattern landed in W (basis computed from the
-three stored canonical patterns), with zero violations.
+builder, not of ribbon retrieval in the abstract. The computational check
+in `tests/v3/test_prefix_codec.cpp` (tag `[span]`) verifies the inclusion
+direction consistent with this corrected statement: across 30000 distinct
+non-member queries every output's re-encoded canonical pattern landed in W
+(basis computed from the three stored canonical patterns), with zero
+violations. This confirms reachable outputs subset W (and so R(z) = W,
+since W subset R(z) always); it does not, and need not, assert raw-set
+equality of the reachable set with W. Part (b) of the same test separately
+verifies the frequency formula derived below.
 
-### Step 4 (T1): idealized uniformity of the pre-decoding output
+### Step 4 (T1): the idealized uniform-on-W model
 
-T1 adopts an idealized incidence model for the non-member coefficient
-vector: model a_y as a uniformly random element of its support set
-A = { a in {0,1}^m : a is a length-64 band of an odd word at some legal
-offset }. We use the following standard fact.
+T1 is an explicit IDEALIZATION. We do not derive uniformity from the
+structure of the real band a_y; we posit it directly on the image W, study
+its consequence, and defer the exact gap between the real construction and
+this idealization to T5.
 
-Lemma (image of a uniform vector under a linear map). Let L : GF(2)^m ->
-GF(2)^M be GF(2)-linear, here L(a) = a^T z, with image im L = R(z) = W by
-Step 3. Let U be a random vector whose distribution is uniform on a set
-A subset GF(2)^m that surjects onto W under L, meaning L(A) = W, and such
-that for every w in W the number of preimages |{ a in A : L(a) = w }| is
-the same constant. Then L(U) is uniform on W.
+The idealized model M1. For a non-member query y, model the pre-decoding
+output as if a_y^T z were drawn uniformly at random from W:
 
-Proof of the lemma. By the assumed equal-fiber condition, each w in W has
-exactly |A| / |W| preimages in A. Since U is uniform on A,
-P(L(U) = w) = |{ a in A : L(a) = w }| / |A| = (|A| / |W|) / |A| = 1 / |W|,
-independent of w. So L(U) is uniform on W. (The general algebraic version:
-if A is a coset-respecting set, equivalently a union of full fibers of L
-restricted to a subspace that surjects onto im L, the fibers all have the
-same size by the rank-nullity / coset structure of the kernel, and
-uniformity of the image follows. The simplest sufficient condition is that
-A is itself a subspace surjecting onto W, in which case every fiber is a
-coset of ker(L) intersect A and the fibers partition A into equal parts.)
+    M1:    a_y^T z ~ Uniform(W),    i.e.    P(a_y^T z = w) = 1 / |W|
+                                            for every w in W.
 
-Application. The idealized model takes A large and symmetric enough that
-the equal-fiber condition holds. The band support A suffices in the
-idealized case because (a) the offset ranges over enough window positions
-that the selected rows are not confined to a fixed sub-block of z, so
-L(A) = R(z) = W (the bands collectively reach every row that contributes
-to W), and (b) treating the per-key band as a uniform draw over A makes
-the induced distribution on W flat by the lemma. Under this model,
+This is the limiting, best-case behavior, the maximally-mixing target the
+real construction approaches. It is taken here as a hypothesis, NOT proven
+from the band geometry.
+
+Why M1 is the right idealization to study. The support is correct and is
+proven: by Step 3 the row space is R(z) = W, the reachable outputs are
+contained in W, and they span W, so W is exactly the set of patterns a
+query output can range over and every element of W is in principle in play
+(each generator is realized by a member key). What M1 adds on top of this
+proven support is a symmetry assumption, flatness across W. A band a_y that
+mixed the rows of z maximally, hitting every fiber of the query map equally,
+would realize Uniform(W) exactly; M1 is the idealization in which the band
+is that maximally-mixing object. It is the natural reference distribution:
+the most-mixed law the construction could induce on its proven support W.
+
+Remark (why we do not route this through uniform-on-A). One might hope to
+derive M1 from a more primitive assumption, that a_y is uniform on its
+band support
+
+    A = { a in {0,1}^m : a is a length-64 band of an odd word at a legal
+                         offset },
+
+via the following standard fact.
+
+  Lemma (image of a uniform vector under a linear map). Let L : GF(2)^m ->
+  GF(2)^M be GF(2)-linear, L(a) = a^T z. Suppose U is uniform on a set
+  A subset GF(2)^m and, for every w in L(A), the fiber
+  |{ a in A : L(a) = w }| has the same size. Then L(U) is uniform on L(A).
+  Proof: each w in L(A) has exactly |A| / |L(A)| preimages in A, so
+  P(L(U) = w) = (|A| / |L(A)|) / |A| = 1 / |L(A)|, independent of w. The
+  cleanest sufficient condition for the equal-fiber hypothesis is that A be
+  a subspace surjecting onto W, in which case every nonempty fiber is a
+  coset of ker(L) intersect A and the fibers partition A into equal parts.
+
+This route does NOT apply to the real band support. A is not a subspace of
+GF(2)^m: it excludes the zero vector, it pins the low bit of the band word
+to 1 (odd `coeffs`), and it confines all set bits to a single 64-slot
+window. The equal-fiber hypothesis is therefore unproven for A and is
+generically false, and surjectivity L(A) = W alone is not sufficient for
+uniformity of L(U). Because the hypothesis we actually want lives on the
+image, we adopt uniformity on W (M1) as a direct hypothesis rather than
+attempting to manufacture it from uniform-on-A. (For the linear map itself,
+note im L = R(z) = W taken over the FULL domain GF(2)^m, the proven Step-3
+identity; this is a statement about all coefficient vectors, and we do not
+conflate it with the stronger, unneeded, and false claim that the band
+support alone surjects with equal fibers.)
+
+Consequence. Under M1, by definition,
 
     a_y^T z is uniform on W,    i.e.    P(a_y^T z = w) = 1 / |W| for all w in W.
 
-Idealized versus real (flagged for T5). The real a_y is NOT exactly
-uniform on A: it is the deterministic image of `membership_fingerprint(y)`
-through the fixed mixing in `row_spec_for`, the 64-bit `coeffs` word is
-odd (low bit pinned to 1) rather than fully free, and a single band cannot
-select two rows more than 63 apart. The real coefficient vector is
-therefore only near-uniform, and a^T z is only near-uniform on W. The
-exact deviation between the real band-induced distribution and the uniform
-distribution on W is the subject of T5; T1 is the idealized limit.
+Division of labor (T1 versus T5). T1 is exactly the conditional statement
+"given the uniform-on-W action of M1, the codec-controlled formula of
+Step 5 holds." It says nothing about how close the real construction comes
+to M1. The real a_y is NOT uniform on W: it is the deterministic image of
+`membership_fingerprint(y)` through the fixed mixing in `row_spec_for`, the
+64-bit `coeffs` word is odd rather than fully free, and a single band cannot
+select two rows more than 63 apart, so the real band induces only a
+near-uniform law on W. Quantifying that residual, showing the real ribbon
+band induces a distribution within a stated bound of Uniform(W), is the
+separate subject of T5. T1 supplies the idealized target; T5 measures the
+deviation from it.
 
 ### Step 5: decoding yields the codec-controlled formula
 
@@ -219,17 +277,18 @@ with decode class class(v) = { p in GF(2)^M : decode(p) = v },
 
     P(out(y) = v) = P(a_y^T z in class(v)).
 
-Under T1, a_y^T z is uniform on W, so the probability of landing in any
+Under M1, a_y^T z is uniform on W, so the probability of landing in any
 subset of GF(2)^M equals the fraction of W in that subset:
 
     P(out(y) = v) = P(a_y^T z in class(v) intersect W)
                   = |class(v) intersect W| / |W|.
 
 (The intersection with W is automatic because a_y^T z in W always, by
-Step 3; values v whose entire class misses W receive probability 0,
-regardless of how the codec weights them. This is the geometric threshold
-of `docs/CODESPACE_NONMEMBERS.md`.) This is precisely the span-restricted
-prediction the Step-1 test verifies: part (b) of the `[span]` test
+Step 3 (reachable outputs subset W); values v whose entire class misses W
+receive probability 0, regardless of how the codec weights them. This is
+the geometric threshold of `docs/CODESPACE_NONMEMBERS.md`.) This is
+precisely the span-restricted prediction the `[span]` test verifies: part
+(b) of that test
 enumerates W, decodes each element, tallies per value, normalizes by |W|,
 and checks the observed non-member frequencies match to within 0.03. For
 the balanced length-2 codec with stored canonical patterns A = 0000,
@@ -239,13 +298,16 @@ predicted share is 1/4, matching the observed non-member frequencies.
 
 ### Summary of T1 and T2
 
-- T2 (support): the set of pre-decoding non-member outputs equals W, the
-  GF(2) span of the stored canonical patterns; equivalently the row space
-  of the solved matrix z equals W under the builder's genericity condition
-  (free slots zero, occupied slots are XORs of stored patterns).
-- T1 (uniformity): under the idealized model where the non-member band
-  indicator is uniform on its support, the pre-decoding output is uniform
-  on W, and decoding gives
+- T2 (support): the row space of the solved matrix z satisfies R(z) = W,
+  the GF(2) span of the stored canonical patterns, under the builder's
+  genericity condition (free slots zero, occupied slots are XORs of stored
+  patterns). The reachable non-member outputs are contained in W and span
+  W; they are not claimed to equal W as a raw set (a non-generator element
+  of W need not be the output of any single band-indicator).
+- T1 (uniformity): this is an idealization, model M1, which posits the
+  pre-decoding output a_y^T z ~ Uniform(W) directly on the proven support
+  W. It is not derived from the band structure. Under M1 the pre-decoding
+  output is uniform on W, and decoding gives
   P(out(y) = v) = |class(v) intersect W| / |W|.
-- The real ribbon band is only near-uniform; the gap is characterized
-  separately as T5.
+- The real ribbon band is only near-uniform on W; the deviation of the real
+  construction from M1 is characterized separately as T5.
