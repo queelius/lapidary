@@ -51,6 +51,7 @@ set(MAPH_TEST_SOURCES
     test_shock_hash.cpp
     test_bloomier.cpp
     test_prefix_codec.cpp
+    test_gf2.cpp
 )
 
 set(MAPH_TEST_TARGETS "")
