@@ -10,6 +10,7 @@
  * header provides the reusable measurement pieces:
  *
  *   - mean_ci(xs)                  normal-approximation confidence interval
+ *   - measure_nonmember_dist(..)   one build: observed non-member distribution
  *   - measure_tv_to_codespace(..)  one trial: build + query + TV to codec
  *   - stored_rank(..)              GF(2) rank of distinct stored patterns
  *   - replicate(n, trial)          run a trial across seeds, return mean_ci
@@ -101,27 +102,28 @@ size_t stored_rank(const prefix_codec<V, M>& codec, const std::vector<V>& stored
     return maph::detail::gf2_rank(patterns);
 }
 
-// One trial. Builds encoded_retrieval<ribbon_retrieval<M>, prefix_codec<V, M>>
-// from (keys, stored) using build_seed, queries n_queries deterministic
-// non-member keys derived from query_seed, tallies decoded values over
-// `alphabet`, and returns the total-variation distance between the observed
-// non-member distribution and the codec's codespace_share vector over the
-// same alphabet.
+// Build encoded_retrieval<ribbon_retrieval<M>, prefix_codec<V, M>> from
+// (keys, stored) using build_seed, query n_queries deterministic non-member
+// keys derived from query_seed, and return the OBSERVED non-member output
+// distribution over `alphabet` (the normalized decoded-value counts).
 //
-// The alphabet is supplied explicitly: TV is computed over exactly these
+// The alphabet is supplied explicitly: the distribution is over exactly these
 // values (the support the codec was designed for). Non-member keys are
 // "NM_<seed>_<index>" so distinct seeds give disjoint, reproducible streams.
+// Counts are normalized over queries that decoded to an alphabet value; for a
+// complete prefix code (Kraft == 1) every pattern decodes inside the alphabet
+// so the denominator equals n_queries.
 //
-// Returns -1.0 (a sentinel) if the ribbon build fails, so a caller running
-// replications can skip that draw.
+// Returns an empty vector (a sentinel) if the ribbon build fails, so a caller
+// running replications can skip that draw.
 template <unsigned M, typename V>
-double measure_tv_to_codespace(const prefix_codec<V, M>& codec,
-                               const std::vector<std::string>& keys,
-                               const std::vector<V>& stored,
-                               std::span<const V> alphabet,
-                               size_t n_queries,
-                               uint64_t build_seed,
-                               uint64_t query_seed) {
+std::vector<double> measure_nonmember_dist(const prefix_codec<V, M>& codec,
+                                           const std::vector<std::string>& keys,
+                                           const std::vector<V>& stored,
+                                           std::span<const V> alphabet,
+                                           size_t n_queries,
+                                           uint64_t build_seed,
+                                           uint64_t query_seed) {
     using Enc = encoded_retrieval<ribbon_retrieval<M>, prefix_codec<V, M>>;
 
     auto built = typename Enc::builder(codec)
@@ -129,7 +131,7 @@ double measure_tv_to_codespace(const prefix_codec<V, M>& codec,
         .add_all(std::span<const std::string>{keys}, std::span<const V>{stored})
         .build();
     if (!built.has_value()) {
-        return -1.0;
+        return {};
     }
 
     // Index each alphabet value to a dense position for tallying.
@@ -152,14 +154,33 @@ double measure_tv_to_codespace(const prefix_codec<V, M>& codec,
         }
     }
 
-    // Observed distribution over the alphabet. We normalize over queries that
-    // decoded to an alphabet value; for a complete prefix code (Kraft == 1)
-    // every pattern decodes inside the alphabet so this equals n_queries.
     std::vector<double> observed(alphabet.size(), 0.0);
     double denom = total_in_alphabet > 0 ? static_cast<double>(total_in_alphabet)
                                          : static_cast<double>(n_queries);
     for (size_t i = 0; i < alphabet.size(); ++i) {
         observed[i] = static_cast<double>(counts[i]) / denom;
+    }
+    return observed;
+}
+
+// One trial. Builds the structure (via measure_nonmember_dist) and returns the
+// total-variation distance between the observed non-member distribution and the
+// codec's codespace_share vector over `alphabet`.
+//
+// Returns -1.0 (a sentinel) if the ribbon build fails, so a caller running
+// replications can skip that draw.
+template <unsigned M, typename V>
+double measure_tv_to_codespace(const prefix_codec<V, M>& codec,
+                               const std::vector<std::string>& keys,
+                               const std::vector<V>& stored,
+                               std::span<const V> alphabet,
+                               size_t n_queries,
+                               uint64_t build_seed,
+                               uint64_t query_seed) {
+    std::vector<double> observed = measure_nonmember_dist<M>(
+        codec, keys, stored, alphabet, n_queries, build_seed, query_seed);
+    if (observed.empty()) {
+        return -1.0;
     }
 
     std::vector<double> predicted(alphabet.size(), 0.0);

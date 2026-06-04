@@ -54,3 +54,8 @@ maph_add_benchmark(bench_codec_uniformity)
 # E1 span-threshold: GF(2) rank of stored patterns vs non-member TV, with
 # replication and confidence intervals. Uses codec_experiment.hpp.
 maph_add_benchmark(bench_codec_span)
+
+# E2 FreqDist indistinguishability: cross-profile adversary advantage vs the
+# same-profile cross-seed noise floor, with paired replication and CIs.
+# Demonstrates frequency independence above the span threshold.
+maph_add_benchmark(bench_freq_independence)
