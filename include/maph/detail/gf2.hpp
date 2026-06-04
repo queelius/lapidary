@@ -13,6 +13,7 @@
 //
 // Restriction: gf2_span requires |basis| <= 24 to avoid blowing memory.
 
+#include <cassert>
 #include <cstdint>
 #include <vector>
 
@@ -37,7 +38,7 @@ inline std::vector<uint64_t> gf2_basis(const std::vector<uint64_t>& patterns) {
         // Reduce b against the current basis.
         for (int pos = 63; pos >= 0; --pos) {
             if (!(b & (uint64_t(1) << pos))) continue;
-            if (!basis_by_pivot[pos]) break;  // pivot slot empty: b is new, stop
+            if (!basis_by_pivot[pos]) break;  // no basis element at this pivot; b is independent, insert it
             b ^= basis_by_pivot[pos];
         }
         if (b == 0) continue;  // linearly dependent, discard
@@ -81,6 +82,7 @@ inline bool gf2_in_span(uint64_t v, const std::vector<uint64_t>& basis) {
 // Enumerate all 2^|basis| XOR-combinations in the span of `basis`.
 // The caller must ensure |basis| is small (at most ~24) to keep memory bounded.
 inline std::vector<uint64_t> gf2_span(const std::vector<uint64_t>& basis) {
+    assert(basis.size() <= 63 && "gf2_span: basis too large; caller must limit size (about 24) for memory");
     std::vector<uint64_t> result;
     result.reserve(std::size_t(1) << basis.size());
     result.push_back(0);
