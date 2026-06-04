@@ -18,9 +18,25 @@
  * typically near 0.5) for rank < log2 K and drops to near zero exactly at
  * rank == log2 K.
  *
+ * Two modes:
+ *   --mode=span   (default) the span-threshold sweep described above (E1).
+ *   --mode=scale  (E3) fix ONE above-threshold codec/support and sweep the
+ *                 number of stored keys N over {1e4, 1e5, 1e6, 1e7}. At each
+ *                 N it measures measure_tv_to_codespace = the TV between the
+ *                 observed non-member distribution and the codec's codespace
+ *                 shares. Above the span threshold "uniform on W" coincides
+ *                 with the codespace shares, so this TV is exactly the
+ *                 deviation of the REAL (near-uniform) ribbon band from the
+ *                 idealized uniform-on-W law (T1). E3 characterizes how that
+ *                 deviation behaves as N grows, feeding the T5 real-incidence
+ *                 characterization. CSV columns: n, reps, mean_tv, ci_lo,
+ *                 ci_hi.
+ *
  * Usage:
- *   bench_codec_span                                  # default sweep
+ *   bench_codec_span                                  # default span sweep
  *   bench_codec_span --reps=20 --keys=5000 --queries=50000
+ *   bench_codec_span --mode=scale                     # E3 scale sweep
+ *   bench_codec_span --mode=scale --reps=10 --queries=100000
  *
  * stdout is pure CSV (redirect freely); a short human-readable note goes
  * to stderr.
@@ -31,6 +47,7 @@
 
 #include <maph/codecs/prefix_codec.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <iostream>
 #include <span>
@@ -117,22 +134,12 @@ void run_config(const config& cfg,
     }
 }
 
-}  // namespace
-
-int main(int argc, char** argv) {
-    cli_args args(argc, argv);
-    size_t n_reps = args.get_size("reps", 20);
-    size_t n_keys = args.get_size("keys", 5'000);
-    size_t n_queries = args.get_size("queries", 50'000);
-
-    std::cerr << "bench_codec_span (E1: span-threshold)\n"
-              << "  member keys per config: " << n_keys << "\n"
-              << "  non-member queries per draw: " << n_queries << "\n"
-              << "  replications per rank: " << n_reps << "\n"
-              << "  prediction: TV ~ 0.5 below rank == log2 K, ~ 0 at threshold\n\n";
-
-    auto keys = gen_keys(n_keys);
-
+// ── E1: span-threshold sweep (default mode). ─────────────────────────────
+// Header + the three codec configurations. Unchanged behavior from the
+// original benchmark.
+void run_span_mode(const std::vector<std::string>& keys,
+                   size_t n_reps,
+                   size_t n_queries) {
     // CSV header to stdout (kept pure for redirection).
     std::cout << "config,k_distinct,rank,mean_tv,ci_lo,ci_hi\n";
     std::cout.flush();
@@ -179,6 +186,120 @@ int main(int argc, char** argv) {
             -1};
         run_config<4>(cfg, keys, n_reps, n_queries);
     }
+}
 
+// ── E3: deviation-vs-scale sweep (--mode=scale). ─────────────────────────
+//
+// ONE fixed ABOVE-THRESHOLD configuration: the balanced M=8, K=8 codec
+// (length-3 codewords for V0..V7, equal codespace shares 1/8) storing all 8
+// distinct values (V(i % 8) on row i). The stored canonical patterns then
+// span a rank-3 = log2(8) GF(2) subspace, so the configuration is above the
+// span threshold and the codec's codespace shares equal "uniform on W". The
+// 8-value alphabet gives a richer codespace (8 bins) than the M=4 codec, so
+// the measured deviation resolves more finely.
+//
+// For each N in {1e4, 1e5, 1e6, 1e7} we generate N member keys, store the
+// 8-cycle value assignment, build the ribbon-backed encoded_retrieval across
+// R build seeds, and measure measure_tv_to_codespace (TV between the observed
+// non-member distribution and the codespace shares = the deviation from the
+// idealized uniform-on-W law). We report n, reps, mean_tv, ci_lo, ci_hi.
+//
+// Replication is reduced at large N because a 10M-key ribbon build takes ~30s:
+//   R = reps (default 10) for N <= 1e5, R = 5 for N = 1e6, R = 3 for N = 1e7.
+// The big-N caps keep total runtime tractable; the smaller-N CIs carry the
+// statistical weight.
+void run_scale_mode(size_t reps_small, size_t n_queries) {
+    // Fixed above-threshold codec: balanced M=8, K=8.
+    constexpr unsigned M = 8;
+    std::vector<std::pair<V, unsigned>> code_lengths = {
+        {V::V0, 3}, {V::V1, 3}, {V::V2, 3}, {V::V3, 3},
+        {V::V4, 3}, {V::V5, 3}, {V::V6, 3}, {V::V7, 3}};
+    std::vector<V> alphabet_vec = {V::V0, V::V1, V::V2, V::V3,
+                                   V::V4, V::V5, V::V6, V::V7};
+    prefix_codec<V, M> codec(code_lengths, V::V0);
+    std::span<const V> alphabet{alphabet_vec};
+
+    // N -> R replication schedule. Small N carry full reps; large N are
+    // capped so the (slow) 10M build runs only a few times.
+    const std::vector<std::pair<size_t, size_t>> schedule = {
+        {10'000, reps_small},
+        {100'000, reps_small},
+        {1'000'000, std::min<size_t>(reps_small, 5)},
+        {10'000'000, std::min<size_t>(reps_small, 3)},
+    };
+
+    // CSV header to stdout (kept pure for redirection).
+    std::cout << "n,reps,mean_tv,ci_lo,ci_hi\n";
+    std::cout.flush();
+
+    for (const auto& [n, n_reps] : schedule) {
+        std::cerr << "  N=" << n << ": building " << n_reps
+                  << " replication(s) (ribbon build is slow at large N) ...\n";
+        std::cerr.flush();
+
+        auto keys = gen_keys(n);
+        auto stored = storage_uniform_k_values(keys.size(), 8);
+        size_t rank = stored_rank<M>(codec, stored);
+        if (rank != 3) {
+            // Sanity: must stay above threshold. Report to stderr and keep
+            // going so the row still lands (the TV will reveal any problem).
+            std::cerr << "    WARNING: stored rank " << rank
+                      << " != 3 (expected log2 K); config not above threshold\n";
+        }
+
+        auto trial = [&](uint64_t rep) -> double {
+            uint64_t build_seed = 0x9E3779B97F4A7C15ULL * (rep + 1);
+            uint64_t query_seed = 0xD1B54A32D192ED03ULL;  // shared across reps
+            return measure_tv_to_codespace<M>(
+                codec, keys, stored, alphabet, n_queries, build_seed, query_seed);
+        };
+        sample_stats s = replicate(n_reps, trial);
+
+        std::cout << n << ',' << n_reps << ',' << s.mean << ',' << s.lo << ','
+                  << s.hi << '\n';
+        std::cout.flush();
+    }
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    cli_args args(argc, argv);
+    std::string mode = args.get_string("mode", "span");
+
+    if (mode == "scale") {
+        // E3: deviation-vs-scale. n_queries defaults to 100000 here so the
+        // per-N TV is well resolved; reps is the small-N replication count
+        // (large N are capped inside run_scale_mode).
+        size_t reps_small = args.get_size("reps", 10);
+        size_t n_queries = args.get_size("queries", 100'000);
+
+        std::cerr << "bench_codec_span (E3: deviation-vs-scale)\n"
+                  << "  codec: balanced M=8, K=8 (above span threshold,"
+                  << " rank 3 = log2 8)\n"
+                  << "  non-member queries per draw: " << n_queries << "\n"
+                  << "  replications: " << reps_small
+                  << " for N <= 1e5, 5 for N=1e6, 3 for N=1e7"
+                  << " (10M build ~30s each)\n"
+                  << "  reporting TV(observed non-member dist, codespace"
+                  << " shares) = deviation from uniform-on-W\n\n";
+
+        run_scale_mode(reps_small, n_queries);
+        return 0;
+    }
+
+    // Default: E1 span-threshold sweep.
+    size_t n_reps = args.get_size("reps", 20);
+    size_t n_keys = args.get_size("keys", 5'000);
+    size_t n_queries = args.get_size("queries", 50'000);
+
+    std::cerr << "bench_codec_span (E1: span-threshold)\n"
+              << "  member keys per config: " << n_keys << "\n"
+              << "  non-member queries per draw: " << n_queries << "\n"
+              << "  replications per rank: " << n_reps << "\n"
+              << "  prediction: TV ~ 0.5 below rank == log2 K, ~ 0 at threshold\n\n";
+
+    auto keys = gen_keys(n_keys);
+    run_span_mode(keys, n_reps, n_queries);
     return 0;
 }
