@@ -26,6 +26,7 @@
 #include <maph/retrieval/encoded_retrieval.hpp>
 #include <maph/retrieval/ribbon_retrieval.hpp>
 
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -76,6 +77,7 @@ inline sample_stats mean_ci(const std::vector<double>& xs, double z = 1.96) {
 // The vectors must be the same length and indexed identically.
 inline double total_variation_distance(const std::vector<double>& a,
                                         const std::vector<double>& b) {
+    assert(a.size() == b.size() && "total_variation_distance: length mismatch");
     double tv = 0.0;
     const size_t n = a.size() < b.size() ? a.size() : b.size();
     for (size_t i = 0; i < n; ++i) {

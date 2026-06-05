@@ -11,7 +11,8 @@
 //   gf2_in_span(v, basis)      -> true if v is in the span of basis
 //   gf2_span(basis)            -> all 2^|basis| XOR-combinations
 //
-// Restriction: gf2_span requires |basis| <= 24 to avoid blowing memory.
+// Restriction: gf2_span asserts |basis| <= 63 (the 1<<|basis| shift bound); keep
+// it well under about 24 in practice, since 2^24 entries already cost 128 MB.
 
 #include <cassert>
 #include <cstdint>
