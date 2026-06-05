@@ -757,9 +757,11 @@ and the computed floor 0.00334 lies INSIDE all four E3 confidence intervals; the
 N = 1e6 point sits essentially on it and the N = 1e7 mean (0.00284) falls BELOW
 it. The measured deviation therefore STRADDLES the sampling floor rather than
 exceeding it. Modeling the systematic part D as adding in quadrature with the
-sampling noise S (observed^2 ~ S^2 + D^2), the most over-floor point (0.0035)
-implies D <= 0.0011, and the at-or-below-floor points imply D indistinguishable
-from 0.
+sampling noise S (observed^2 ~ S^2 + D^2; this decomposition is HEURISTIC because
+TV is an L1/mean-absolute quantity, not an L2/variance quantity, so the quadrature
+is an approximate model, not an exact identity), the most over-floor point (0.0035)
+implies D <= 0.0011 as a heuristic estimate, and the at-or-below-floor points imply
+D indistinguishable from 0.
 
 CONCLUSION (the strongest honest statement). At n_q = 100000 the systematic T5
 deviation of the real ribbon band from Uniform(W) is at or below the
@@ -814,7 +816,8 @@ support elevated regime, E2 showed that the elevated deviation does NOT encode
 storage frequency. The cross-PROFILE advantage tracks the per-build baseline of
 the noisier profile in the pair, not the frequency gap: uniform-vs-skew_a, mid-
 vs-skew_a, and skew_b-vs-skew_a all land at the same ~0.014 magnitude despite
-very different frequency gaps, exactly matching skew_a's own ~0.019 baseline,
+very different frequency gaps, of the same order as (and bounded by) skew_a's own
+~0.019 baseline,
 while uniform-vs-skew_b (a real 33-vs-90 gap, both rich) sits at the ~0.0036
 floor. The T5 elevation is a symmetric per-build noise of the thin profile, not a
 frequency-difference signal. Hence T5 elevation does not break the frequency
@@ -862,9 +865,11 @@ inequality, TV(law_real(p0), law_real(p1)) <= delta(p0) + delta(p1), so
 
     Adv <= 2 (delta(p0) + delta(p1)),
 
-a residual bounded by ~4 times the per-build T5 deviation: ~0.006 for rich
-support on both sides (delta ~ 0.003 each) and up to ~0.03 when one profile is at
-the threshold edge (delta ~ 0.017). Crucially, per E2 this residual does NOT grow
+a residual bounded by ~4 times the per-build T5 deviation: ~0.012 for rich
+support on both sides (delta ~ 0.003 each, so Adv <= 2(0.003+0.003) = 0.012) and
+up to ~0.04 when one profile is at the threshold edge (delta ~ 0.017 for the thin
+side and ~0.003 for the rich side, so Adv <= 2(0.017+0.003) = 0.04). Crucially,
+per E2 this residual does NOT grow
 with the frequency gap between p0 and p1: it is governed by the redundancy of the
 thinner profile, not by how different the two frequency vectors are. T5 thus caps
 the frequency-analysis leakage of the non-member channel at a small constant set
@@ -892,5 +897,5 @@ the subject of C1; T5 supplies the deviation budget it consumes.
   profile advantage tracks the per-build floor, not the frequency gap), so it does
   not break T3, it only loosens the FreqDist constant.
 - Security hook: Adv <= 2 (delta(p0) + delta(p1)) bounds the residual FreqDist
-  advantage by ~0.006 to ~0.03 depending on redundancy, frequency-gap-
-  independent; C1 formalizes this.
+  advantage by ~0.012 (both sides rich) to ~0.04 (one side at threshold edge),
+  frequency-gap-independent; C1 formalizes this.
