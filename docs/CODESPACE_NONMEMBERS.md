@@ -1,5 +1,10 @@
 # Codespace controls non-member output: a measured claim
 
+> SUPERSEDED by `docs/codec_controlled_retrieval.md`, the theorem-grade treatment
+> (T1 through T5, the FreqDist security model, experiments, and a novelty ledger).
+> This document remains as the original measured-claim writeup; the rigorous
+> statements, proofs, and consolidated experiment tables now live in the successor.
+
 ## The question
 
 You have a partial function `f: S -> V` over a key set `S`, encoded into an
