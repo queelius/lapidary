@@ -899,3 +899,126 @@ the subject of C1; T5 supplies the deviation budget it consumes.
 - Security hook: Adv <= 2 (delta(p0) + delta(p1)) bounds the residual FreqDist
   advantage by ~0.012 (both sides rich) to ~0.04 (one side at threshold edge),
   frequency-gap-independent; C1 formalizes this.
+
+## The two attacks pull opposite ways: reconciliation
+
+The security story so far has one attack in it: single-instance frequency
+analysis, defeated by T3 (frequency independence). There is a second, structurally
+different attack on the SAME construction, the multi-instance coincidence oracle,
+and the codec choice that defeats one attack is the WORST choice against the
+other. This section states both, fixes a sign error that has circulated in the
+companion writeups, and frames the resulting tension as a clean finding rather
+than a defect: there is no single most-confidential codec; the optimal codec is
+attack-model-dependent.
+
+### Attack 1 (single instance): frequency analysis, defeated by independence
+
+The adversary sees ONE deployed instance and wants to recover the storage
+frequency distribution (the m_v, equivalently how often each plaintext value is
+actually stored), as in classical frequency analysis against a substitution
+cipher. T3 is the answer. The non-member output law is
+P(out = v) = |class(v) intersect W| / |W|, a function of the value support
+(through W) and the codec only; the storage multiplicities m_v never enter it.
+Two databases with identical support but opposite frequency profiles present
+statistically indistinguishable non-member output distributions (the contrastive
+`[contrastive]` test confirms this: 99/0.5/0.5 vs 50/25/25 storage, output gaps
+~0.004). So ANY above-threshold codec (T4: rank pi|_W = log2 K) defeats
+single-instance frequency analysis outright; the storage frequencies are simply
+not in the channel.
+
+What residual the non-member channel DOES leak is the public codec shares alpha
+(above threshold, the law equals alpha exactly; below it, the step-function
+profile of T4), plus the support, both of which are public design choices, not
+secrets. If one is worried about even this residual leaking something about value
+IMPORTANCE (a Huffman codec's short codeword for value v announces "v is
+frequent, that is why it got a short code"), the way to minimize what alpha
+reveals is to FLATTEN it: a uniform alpha = 1/K carries no per-value ordering
+information at all. So within attack 1, the pressure on the codec is toward FLAT /
+uniform shares (minimal mutual information between alpha and the value
+importance ranking).
+
+### Attack 2 (multi-instance): the coincidence oracle, defeated by concentration
+
+The adversary sees t instances that share the same (S, f) and differ only in
+per-instance non-member randomness (a shared-function redeployment). The
+coincidence oracle predicts "k in S" iff all t observed outputs are equal. For a
+member, all t canonical encodings equal f(k), so the coincidence event C always
+holds; for a non-member, the t outputs are i.i.d. draws from alpha and coincide
+with probability sum_v alpha(v)^t. At a balanced prior the attacker accuracy is
+
+    acc(t) = 1 - (1/2) * sum_v alpha(v)^t.
+
+Write S(t) = sum_v alpha(v)^t (the coincidence sum). The defender wants acc(t)
+SMALL, hence S(t) LARGE. For fixed sum_v alpha(v) = 1 and t >= 2, S(t) is
+MAXIMIZED by a CONCENTRATED (Huffman-like) distribution (S(t) -> 1 as the mass
+piles onto a few values) and MINIMIZED by the UNIFORM distribution (S(t) =
+K^(1 - t), small). Therefore:
+
+- CONCENTRATED / Huffman alpha gives acc(t) near 1/2: the BEST defense.
+- UNIFORM alpha gives acc(t) near 1: the WORST defense.
+
+Within attack 2, the pressure on the codec is toward CONCENTRATED shares, the
+exact opposite of attack 1.
+
+The corrected E4 result confirms this direction independently. The Monte Carlo
+in `analysis/coincidence_oracle.py` (K = 8, t = 1..8) matches the closed form
+for every (codec, t) cell inside a 95% CI, and shows attacker accuracy monotone
+DECREASING in concentration at every t >= 2: uniform is the unique WORST defense,
+and every concentrated codec strictly beats it. At t = 4 the numbers are uniform
+acc ~0.999 (worst) versus huffman acc ~0.967 (better), and ~0.672 for a
+codec that puts 0.90 of the codespace on one value (more concentration, still
+better defense).
+
+CORRECTION (a sign error in the companion writeups). An earlier reading claimed
+the UNIFORM codec is the BETTER multi-instance defense, on the grounds that it
+MINIMIZES S(t) = sum_v alpha(v)^t and that minimizing the coincidence sum looks
+protective. That reverses the defender direction: acc(t) = 1 - S(t)/2, so a
+SMALLER S(t) means a HIGHER attacker accuracy, i.e. a WORSE defense, not a better
+one. The "uniform defends best (16x better)" claim is the direction-reversed
+reading and is wrong; the correct statement is concentrated / Huffman defends
+best. This inversion was corrected in the bernoulli source experiment
+`src/bernoulli/experiments/RESULTS_14.md` (and the matching docstring of
+`14_coincidence_oracle.py`) in commit `1a8bebe` on 2026-05-17 (R7 CRIT-1);
+the current file there is correct, but the inverted statement survives in that
+file's git history (the parent of `1a8bebe`), and the cipher-maps section 10.6
+paragraph carries the same inversion. FOLLOW-UP: the cipher-maps section 10.6
+(and any other location that still says uniform defends best at large t) should
+be corrected to the concentrated-wins direction. We do NOT edit the bernoulli or
+cipher-maps repositories as part of this note; this is flagged as the action item.
+
+### The synthesis: opposite pulls, so the optimal codec is attack-model-dependent
+
+The two attacks pull the codec in OPPOSITE directions:
+
+- Attack 1 (frequency analysis, single instance) is best served by FLAT / uniform
+  alpha: it already loses to independence (T3), and flat shares minimize what the
+  public channel reveals about value importance.
+- Attack 2 (coincidence oracle, multi-instance) is best served by CONCENTRATED /
+  Huffman alpha: it minimizes acc(t) = 1 - S(t)/2 by maximizing the non-member
+  coincidence sum S(t).
+
+THE FINDING. There is no single most-confidential codec. The flat corner is
+optimal against the single-instance leakage channel; the Huffman corner is
+optimal against the multi-instance coincidence oracle (and, separately, against
+storage SPACE, since a Huffman codec minimizes expected codeword length). Which
+corner you want depends on the threat model: how many shared-function instances
+will the same adversary ever correlate? At t = 1 (no redeployment) the
+single-instance pressure dominates and flat is preferable; at large t (heavy
+shared-function redeployment) the coincidence oracle dominates and Huffman is
+preferable.
+
+This is exactly the linear-retrieval instance of the cipher-maps (TV, length)
+Pareto frontier. There the two competing objectives are leakage (total-variation
+distance of the output law from a frequency-revealing target, minimized by the
+flat / TV-optimal corner) and cost (expected codeword length, minimized by the
+Huffman / space-optimal corner). Codec-controlled retrieval realizes the same
+frontier with a security reading on the cost axis: the Huffman corner is not only
+space-optimal but coincidence-optimal, and the flat corner is not only
+TV-optimal but importance-leakage-optimal. The opposite-pull is therefore not a
+flaw in the construction but the expected shape of a Pareto problem: the corners
+optimize different objectives, and a deployment picks its operating point on the
+frontier according to which attack it most needs to resist. Framing it as a clean
+finding: codec-controlled retrieval exposes a single, public, tunable lever
+(alpha) that trades single-instance importance-leakage against multi-instance
+coincidence-resistance (and space), with the two security objectives sitting at
+opposite ends of the same frontier.

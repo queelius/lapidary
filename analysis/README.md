@@ -1,0 +1,74 @@
+# analysis/
+
+Standalone Python analyses for the codec-controlled retrieval work
+(towell2026codec). These are research scripts, not part of the C++ build.
+
+## coincidence_oracle.py (experiment E4)
+
+Studies the multi-instance "coincidence oracle" attacker from the cipher-maps
+work, instantiated for codec-controlled retrieval, and confirms the corrected
+defender direction with an independent Monte Carlo simulation.
+
+### What it does
+
+A shared-function deployment publishes t cipher-map instances over the same key
+set S and the same value assignment f; the instances differ only in their
+per-instance non-member randomness. For codec-controlled retrieval the
+non-member output of one instance is a draw from the codec's codespace shares
+alpha (alpha(v) = |class(v)| / 2^M, summing to 1 over the full codespace). The
+coincidence oracle predicts "k in S" iff all t observed outputs are equal. For a
+member, all t outputs equal f(k), so the coincidence event always holds; for a
+non-member, the t outputs are i.i.d. draws from alpha and coincide with
+probability sum_v alpha(v)^t. At a balanced prior the attacker accuracy is the
+closed form
+
+    acc(t) = 1 - (1/2) * sum_v alpha(v)^t.
+
+Write S(t) = sum_v alpha(v)^t. The script:
+
+1. Defines K = 8 codecs of varying concentration: `uniform` (alpha = 1/8 each),
+   `huffman` (a Kraft-tight dyadic prefix code, shares 1/2, 1/4, ...),
+   `intermediate_zipf` (a mild Zipf skew), and `intermediate_padded` (one value
+   holds 0.90 of the codespace).
+2. Computes acc(t) from the closed form for t = 1..8.
+3. Runs a Monte Carlo of the attack (member probes are deterministic and always
+   classified correctly; non-member probes draw t i.i.d. values from alpha and
+   are misclassified exactly when those draws coincide), replicated to give a 95%
+   confidence interval, and checks that the closed form lies inside the CI for
+   every (codec, t).
+4. Runs a DIRECTION CHECK and prints an unmissable conclusion.
+
+The Monte Carlo attack model is faithful to the source experiment in
+`~/github/bernoulli/src/bernoulli/experiments/14_coincidence_oracle.py`.
+
+### How to run
+
+Requires `numpy`.
+
+    python3 analysis/coincidence_oracle.py
+
+Optional arguments (defaults run in well under a minute and are deterministic):
+
+    python3 analysis/coincidence_oracle.py --trials 200000 --reps 12 --seed 2026
+    python3 analysis/coincidence_oracle.py --results-md /path/to/results.md
+
+The script exits non-zero if the Monte Carlo disagrees with the closed form or
+if the corrected direction fails to hold, so it doubles as a regression check.
+
+### The corrected direction (concentrated wins against the coincidence oracle)
+
+For fixed sum_v alpha(v) = 1 and t >= 2, S(t) = sum_v alpha(v)^t is MAXIMIZED by
+a CONCENTRATED (Huffman-like) distribution and MINIMIZED by the UNIFORM
+distribution (where S(t) = K^(1-t)). Since acc(t) = 1 - S(t)/2, a concentrated
+codec drives the attacker accuracy DOWN toward 1/2 (the best possible defense)
+while the uniform codec drives it UP toward 1 (the worst defense). Attacker
+accuracy is therefore monotone DECREASING in concentration: concentrated /
+Huffman codecs are the BETTER defense against the coincidence oracle, and uniform
+is the WORSE. At t = 4 the script reports uniform attacker accuracy ~0.999 versus
+huffman ~0.967 (and ~0.672 for the most-concentrated padded codec), confirming
+the ordering. This CORRECTS the inverted reading that claimed uniform defends
+best: that reading appears in the pre-fix state of
+`~/github/bernoulli/src/bernoulli/experiments/RESULTS_14.md` (the inversion was
+corrected there in commit `1a8bebe`, 2026-05-17, R7 CRIT-1; it survives in that
+file's git history and the matching cipher-maps section 10.6 should be checked
+and corrected in the same direction).
