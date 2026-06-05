@@ -6,11 +6,12 @@ output distribution" finding and gives a numerical sanity check, this note
 states and proves the underlying claims rigorously. It is destined to
 become the mathematical substance of the towell2026codec paper. The
 results are organized as a sequence of theorems T1 through T5; this file
-currently establishes T1 and T2 (the idealized uniformity result on the
-stored-pattern span), T3 (frequency independence), and T4 (the sharp
-codec-control threshold, stated as transversality of W to the codec's class
-partition). T5 (the real-incidence deviation) and the security model are
-added by later sections.
+establishes T1 and T2 (the idealized uniformity result on the stored-pattern
+span), T3 (frequency independence), T4 (the sharp codec-control threshold,
+stated as transversality of W to the codec's class partition), and T5 (the
+real-incidence deviation, characterizing how far the real near-uniform ribbon
+band departs from the T1 idealization). The security model (the FreqDist game
+and its formal statement) is added by a later section.
 
 Throughout, all arithmetic on patterns is over the field GF(2): vector
 addition is bitwise XOR and scalar multiplication is bitwise AND. An
@@ -659,3 +660,237 @@ hide subtlety, and we decline to overclaim it.)
 - The skewed (variable-length) codec lacks a single homophone subspace; the abstract full-control
   condition is "W meets each class in proportion to its size," and a complete characterization
   (including whether sharpness survives) is deferred as open.
+
+## T5: the real-incidence deviation
+
+### The gap T5 measures
+
+T1 is an idealization (model M1): it posits that the per-key band acts uniformly
+on the proven support, a_y^T z ~ Uniform(W), and derives from that the codec-
+controlled law P(out = v) = |class(v) intersect W| / |W|. The real band is only
+near-uniform on W, for the three reasons recorded in the T1 division-of-labor
+note: (1) a_y is the DETERMINISTIC image of `membership_fingerprint(y)` through
+the fixed mixing in `row_spec_for`, not a fresh uniform draw; (2) the 64-bit
+`coeffs` word is pinned ODD (its low bit is forced to 1), so the band support A
+is not a subspace; and (3) every set bit of a_y lies in a single 64-slot window,
+so one band cannot select two rows more than 63 apart (limited reach). T5
+quantifies the resulting deviation of the real non-member law from the
+idealized M1 law. Writing law_real for the actual non-member output
+distribution of a solved build and law_M1 for the Uniform(W)-induced law of T1,
+the object of interest is
+
+    delta := TV(law_real, law_M1).
+
+Above the span threshold (T4, rank pi|_W = log2 K) the M1 law coincides with the
+codec's codespace shares alpha, so delta is exactly the total-variation distance
+between the real non-member distribution and alpha. This is the quantity the E3
+benchmark reports via `measure_tv_to_codespace`, and the quantity the per-build
+baseline of E2 isolates. We treat T5 as a `[characterize]` result: we attempt a
+clean bound, find it resists a closed form, and deliver an empirical
+characterization together with an honestly labeled big-O statement. We do NOT
+prove a closed-form bound on delta.
+
+### The empirical characterization: small and scale-independent (E3)
+
+E3 (`benchmarks/scale/results.csv`, `results.md` in the bijou repo) fixes one
+above-threshold configuration, the balanced M = 8, K = 8 codec storing all 8
+values (stored canonical patterns span a rank-3 = log2 8 subspace at every N),
+and sweeps the number of stored keys N across four orders of magnitude, measuring
+delta as mean TV-to-codespace over R build seeds with n_q = 100000 non-member
+queries per build:
+
+    N        reps   mean TV     95% CI
+    1e4      10     0.00352     [0.00313, 0.00392]
+    1e5      10     0.00311     [0.00262, 0.00359]
+    1e6       5     0.00352     [0.00272, 0.00432]
+    1e7       3     0.00284     [0.00230, 0.00339]
+
+Two findings. (a) The deviation is SMALL: order 0.003 in TV, two orders of
+magnitude below the 0.1 scale that would signal a breakdown of codec control.
+(b) The deviation is SCALE-INDEPENDENT: it is flat in N across 1e4 to 1e7, if
+anything drifting weakly downward (0.0035 to 0.0028), and all four confidence
+intervals overlap. The ribbon's epsilon auto-scaling, which widens the band as N
+grows to keep large systems solvable, does NOT degrade codec control: the near-
+uniformity of the real band on W holds at 10M keys exactly as at 10K. For T5
+this means the gap between the idealized uniform-on-W law and the real band is a
+small, N-stable constant for fixed support richness, not a quantity that erodes
+as the stored set grows.
+
+### The sampling-floor analysis: delta is at or below measurement resolution
+
+The crux of an honest T5 characterization is to decide whether the measured ~0.003
+is the SYSTEMATIC deviation of the true non-member law from M1, or merely the
+QUERY SAMPLING-NOISE FLOOR. Each E3 build estimates the non-member law from
+n_q = 100000 finite queries over K = 8 codec classes. Even if the true non-member
+law were EXACTLY uniform-on-W (delta = 0), the empirical class frequencies would
+fluctuate around it, producing a strictly positive observed TV-to-truth purely
+from sampling.
+
+Quantify that floor. Under M1 above threshold each class has probability
+pbar = 1/K = 1/8. The observed share of class v is a Binomial(n_q, p_v)/n_q count,
+and the expected TV between the empirical estimate and the true law is
+
+    E[TV_sampling] = (1/2) sum_v E| hat p_v - p_v |.
+
+For a binomial, de Moivre's mean-absolute-deviation identity gives
+E|X - n p| = 2 (1 - p) (m + 1) C(n, m + 1) p^(m+1) (1 - p)^(n - m - 1) with
+m = floor(n p); dividing by n converts to E| hat p - p |. (The normal
+approximation E| hat p_v - p_v | ~ sqrt(2 / pi) sqrt(p_v (1 - p_v) / n_q) agrees to
+four decimals here.) Evaluating for the E3 settings (K = 8 equal classes,
+p_v = 1/8, n_q = 100000):
+
+    E[TV_sampling floor] = 0.00334    (exact binomial MAD and normal approx agree).
+
+A note on the right deviation measure (it is the MAD, not the standard error).
+The summand E| hat p_v - p_v | is a MEAN ABSOLUTE DEVIATION, not a standard
+deviation: for an unbiased estimate the expected TV-to-truth is built from the
+average absolute error, and for an approximately normal hat p_v the MAD is the
+factor sqrt(2 / pi) ~ 0.80 SMALLER than the standard error sqrt(p_v (1 - p_v) /
+n_q). A reader who (loosely) sums the per-class STANDARD ERRORS instead, the
+cruder proxy (1/2) sum_v sqrt(p_v (1 - p_v) / n_q), gets 0.00418 for these
+settings, which is an upper proxy that overstates the true expected TV by exactly
+that 1 / 0.80 = 1.25 factor. We use the correct MAD-based value 0.00334, which the
+exact de Moivre identity and the sqrt(2 / pi) normal form both deliver.
+
+Compare to the data. The measured E3 mean TV is 0.0028 to 0.0035 (mean ~0.0032),
+and the computed floor 0.00334 lies INSIDE all four E3 confidence intervals; the
+N = 1e6 point sits essentially on it and the N = 1e7 mean (0.00284) falls BELOW
+it. The measured deviation therefore STRADDLES the sampling floor rather than
+exceeding it. Modeling the systematic part D as adding in quadrature with the
+sampling noise S (observed^2 ~ S^2 + D^2), the most over-floor point (0.0035)
+implies D <= 0.0011, and the at-or-below-floor points imply D indistinguishable
+from 0.
+
+CONCLUSION (the strongest honest statement). At n_q = 100000 the systematic T5
+deviation of the real ribbon band from Uniform(W) is at or below the
+~0.0033 query-sampling-noise floor: it is BELOW measurement resolution for
+support comfortably above the span threshold. The real band realizes the M1
+idealization to within sampling precision for rich-enough support; the residual
+~0.003 the historical anchor reports is dominated by finite-query noise, not by a
+real systematic gap. (Sharpening this further is a measurement-budget question,
+not a structural one: shrinking the floor requires raising n_q, since the floor
+scales as n_q^(-1/2). The E2 tighter run at n_q = 100000 already nudges the rich-
+support baselines down toward ~0.0025, consistent with a floor that shrinks with
+query count while the underlying systematic delta stays buried beneath it.)
+
+### The redundancy dependence: the one visible T5 effect (E2)
+
+The genuine, VISIBLE T5 effect is governed not by N but by storage REDUNDANCY:
+how far above the span threshold W sits, i.e. how many independent stored keys
+back each codec class. E2 (`benchmarks/freq_independence/results.csv`,
+`results.md`) makes this explicit. It fixes the skewed length-{1, 2, 2} codec
+(codespace shares 0.5 / 0.25 / 0.25) on support {V0, V1, V2}, all profiles at
+GF(2) rank 2 = log2 K, and reports a per-build same-profile cross-seed baseline
+(building one profile twice with different seeds and TV-ing the two non-member
+laws). This baseline isolates per-build T5 variance plus sampling noise:
+
+    profile   freq (V0/V1/V2)    same-profile baseline TV
+    uniform   33 / 33 / 33       0.0029
+    mid       50 / 25 / 25       0.0036
+    skew_b    90 /  5 /  5       0.0038
+    skew_a    99 / 0.5 / 0.5     0.0190
+
+The three rich-support profiles sit at the floor (~0.003, matching the n_q =
+50000 cross-empirical floor of ~0.0034 for these unequal shares). The skew_a
+profile is ELEVATED to ~0.0190 (and ~0.0168 in the tighter run, where sampling
+noise is reduced but the elevation persists, confirming it is per-build T5
+variance, not sampling noise). The cause is thin support: at 99 / 0.5 / 0.5 the
+minority values V1, V2 are each stored only about 25 times, so although W reaches
+rank 2, it does so with almost no REDUNDANCY: W sits at the threshold EDGE, and
+the solved band on that barely-spanning W is meaningfully less uniform per build.
+
+So the T5 characterization is: delta is a function of how far above the span
+threshold W sits (the per-class storage redundancy), and is essentially
+INDEPENDENT of N for fixed redundancy. Rich support (many keys per class, W
+comfortably above threshold) gives delta at the floor (~0.003); thin support (few
+keys per class, W at the threshold edge) gives a mildly elevated delta (~0.017).
+N moves neither regime; redundancy moves both. The scale-independence of E3 and
+the redundancy-dependence of E2 are the same statement from two directions:
+growing N at fixed support richness does not change delta, but thinning a class's
+support toward the threshold does.
+
+IMPORTANT (T5 elevation does not undermine T3 / FreqDist). Even in the thin-
+support elevated regime, E2 showed that the elevated deviation does NOT encode
+storage frequency. The cross-PROFILE advantage tracks the per-build baseline of
+the noisier profile in the pair, not the frequency gap: uniform-vs-skew_a, mid-
+vs-skew_a, and skew_b-vs-skew_a all land at the same ~0.014 magnitude despite
+very different frequency gaps, exactly matching skew_a's own ~0.019 baseline,
+while uniform-vs-skew_b (a real 33-vs-90 gap, both rich) sits at the ~0.0036
+floor. The T5 elevation is a symmetric per-build noise of the thin profile, not a
+frequency-difference signal. Hence T5 elevation does not break the frequency
+independence of T3: it only LOOSENS the constant in the FreqDist advantage bound
+(the bound is governed by the larger of the two builds' delta values), without
+introducing any term that grows with the frequency gap.
+
+### The bound statement (honestly labeled)
+
+We do NOT prove a closed-form bound on delta = TV(law_real, law_M1). We
+characterize it empirically (E3, E2) and state:
+
+  OBSERVATION (T5, empirical). For support comfortably above the span threshold
+  (each codec class backed by many independent stored keys), the deviation of the
+  real ribbon band from Uniform(W) is delta = O(sampling floor) and is
+  indistinguishable from zero at the measured query budget: the measured TV
+  equals the n_q^(-1/2) query-sampling-noise floor (0.00334 at n_q = 100000 for
+  K = 8) to within confidence intervals, scale-independently in N up to 1e7. As W
+  approaches the span threshold (a codec class backed by only a handful of stored
+  keys), delta grows mildly, to ~0.017 at the threshold edge (E2 skew_a, minority
+  classes stored ~25 times), and is governed by the per-class store count
+  (redundancy), not by N or by the storage frequencies.
+
+  CONJECTURE (qualitative, NOT proven). The visible part of delta is controlled by
+  the redundancy of the stored system beyond the threshold dimension, equivalently
+  by the minimum per-class store count m_min: delta is at the sampling floor once
+  m_min is large and degrades only as m_min falls toward the minimum needed to
+  span. We offer this as the pattern the data exhibit (E2's monotone baseline in
+  decreasing minority-store count; E3's flatness at fixed large redundancy), not
+  as a theorem. A structural proof, presumably bounding the non-uniformity of a
+  banded GF(2) solution on a subspace W in terms of the number of independent
+  equations pinning W, is left open.
+
+This is deliberately weaker than the T1 through T4 results, which ARE proven. T5
+is the place where the real construction meets the idealization, and the honest
+deliverable is the measurement plus the big-O, not a bound we did not derive.
+
+### The security hook (brief; C1 will formalize)
+
+The FreqDist advantage between two storage profiles p0 and p1 with the SAME
+support satisfies Adv <= 2 TV(law_real under p0, law_real under p1). Both real
+laws are within delta of the SAME idealized M1 law (which is frequency-
+independent by T3, since W depends only on the support). By the triangle
+inequality, TV(law_real(p0), law_real(p1)) <= delta(p0) + delta(p1), so
+
+    Adv <= 2 (delta(p0) + delta(p1)),
+
+a residual bounded by ~4 times the per-build T5 deviation: ~0.006 for rich
+support on both sides (delta ~ 0.003 each) and up to ~0.03 when one profile is at
+the threshold edge (delta ~ 0.017). Crucially, per E2 this residual does NOT grow
+with the frequency gap between p0 and p1: it is governed by the redundancy of the
+thinner profile, not by how different the two frequency vectors are. T5 thus caps
+the frequency-analysis leakage of the non-member channel at a small constant set
+by storage redundancy, independent of the plaintext frequencies. The formal
+FreqDist security statement, with the game definition and the exact constant, is
+the subject of C1; T5 supplies the deviation budget it consumes.
+
+### Summary of T5
+
+- T5 characterizes delta = TV(law_real, law_M1), the deviation of the real near-
+  uniform ribbon band from the T1 idealization Uniform(W). It is a
+  `[characterize]` result: empirical characterization plus a labeled big-O, NOT a
+  proven closed-form bound.
+- E3: delta is SMALL (~0.003 in TV) and SCALE-INDEPENDENT (flat in N from 1e4 to
+  1e7, overlapping CIs; epsilon auto-scaling at 10M does not degrade control).
+- Sampling-floor analysis: the n_q = 100000 query-sampling-noise floor is 0.00334
+  (exact binomial MAD = normal approx), and the measured TV straddles it (inside
+  every CI, below it at 1e7). The SYSTEMATIC T5 deviation for rich support is
+  therefore at or below measurement resolution: the real band realizes M1 to
+  within sampling precision.
+- E2: the one visible T5 effect is REDUNDANCY-governed. Rich support gives delta
+  at the floor (~0.003); thin support at the threshold edge (skew_a, minority
+  classes stored ~25 times) gives delta ~0.017. N does not move delta; per-class
+  store count does. The elevation does NOT encode storage frequency (cross-
+  profile advantage tracks the per-build floor, not the frequency gap), so it does
+  not break T3, it only loosens the FreqDist constant.
+- Security hook: Adv <= 2 (delta(p0) + delta(p1)) bounds the residual FreqDist
+  advantage by ~0.006 to ~0.03 depending on redundancy, frequency-gap-
+  independent; C1 formalizes this.
