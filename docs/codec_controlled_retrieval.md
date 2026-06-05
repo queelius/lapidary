@@ -11,7 +11,8 @@ span), T3 (frequency independence), T4 (the sharp codec-control threshold,
 stated as transversality of W to the codec's class partition), and T5 (the
 real-incidence deviation, characterizing how far the real near-uniform ribbon
 band departs from the T1 idealization). The security model (the FreqDist game
-and its formal statement) is added by a later section.
+and its formal statement) is the dedicated section "Security: frequency-analysis
+resistance (the FreqDist game)" after T5.
 
 Throughout, all arithmetic on patterns is over the field GF(2): vector
 addition is bitwise XOR and scalar multiplication is bitwise AND. An
@@ -405,7 +406,10 @@ leaks the support and the codec, which are public design choices, and
 nothing about how often each value is actually stored. This is what lets
 FreqDist argue that classical frequency analysis, which attacks the
 correlation between output frequency and plaintext frequency, has no
-purchase on the non-member outputs of this construction.
+purchase on the non-member outputs of this construction. The FreqDist game
+itself, and the theorem that the idealized advantage is exactly zero, are
+formalized in the security section below ("Security: frequency-analysis
+resistance (the FreqDist game)"), which takes this lemma as its main input.
 
 ### Computational confirmation
 
@@ -855,7 +859,7 @@ This is deliberately weaker than the T1 through T4 results, which ARE proven. T5
 is the place where the real construction meets the idealization, and the honest
 deliverable is the measurement plus the big-O, not a bound we did not derive.
 
-### The security hook (brief; C1 will formalize)
+### The security hook (brief; formalized in the security section below)
 
 The FreqDist advantage between two storage profiles p0 and p1 with the SAME
 support satisfies Adv <= 2 TV(law_real under p0, law_real under p1). Both real
@@ -875,7 +879,8 @@ thinner profile, not by how different the two frequency vectors are. T5 thus cap
 the frequency-analysis leakage of the non-member channel at a small constant set
 by storage redundancy, independent of the plaintext frequencies. The formal
 FreqDist security statement, with the game definition and the exact constant, is
-the subject of C1; T5 supplies the deviation budget it consumes.
+the security section below ("Security: frequency-analysis resistance (the FreqDist
+game)"); T5 supplies the deviation budget it consumes.
 
 ### Summary of T5
 
@@ -898,7 +903,208 @@ the subject of C1; T5 supplies the deviation budget it consumes.
   not break T3, it only loosens the FreqDist constant.
 - Security hook: Adv <= 2 (delta(p0) + delta(p1)) bounds the residual FreqDist
   advantage by ~0.012 (both sides rich) to ~0.04 (one side at threshold edge),
-  frequency-gap-independent; C1 formalizes this.
+  frequency-gap-independent; this is formalized in the security section below.
+
+## Security: frequency-analysis resistance (the FreqDist game)
+
+This section is the formal home of the frequency-analysis security claim. T3
+established the lemma the claim rests on (the non-member law depends on the value
+support and the codec only, never the storage multiplicities) and T5 established
+the deviation budget the real construction spends against the idealization. The
+brief "Consequence for security (FreqDist)" note under T3 and the "security hook"
+note under T5 are consequences of what follows; this section states the game
+precisely, proves the idealized advantage is exactly zero, bounds the real
+advantage by the T5 budget, and is careful about what it does and does not cover.
+
+### Threat model
+
+The adversary has ORACLE access to a single deployed instance: it may query the
+structure on chosen keys and observe the returned values, adaptively. The
+restriction that makes this a clean statement is that the adversary queries only
+NON-MEMBER keys. (Member keys return their stored canonical value by
+construction and are not the object of study here; the interesting channel is
+what the structure says about keys it was not built on.) The adversary's goal is
+to learn the storage-frequency distribution of values among the member set S:
+how often each plaintext value is actually stored, the multiplicities m_v of T3.
+
+This is the classical frequency-analysis surface. A deterministic substitution
+cipher, or deterministic / property-preserving encryption used as an encrypted-
+search index, leaks plaintext frequency directly: equal ciphertexts mean equal
+plaintexts, so the histogram of ciphertexts is the histogram of plaintexts up to
+relabeling, and an adversary with auxiliary frequency knowledge recovers the map.
+This is the attack of Naveed, Kamara, and Wright on property-preserving encrypted
+databases, and the leakage that PANCAKE (Grubbs et al.) neutralizes by frequency-
+smoothing the access distribution. The point of this section is that the non-
+member channel of codec-controlled retrieval leaks frequency STRUCTURALLY not at
+all: not because frequencies are smoothed or padded, but because they never enter
+the law the channel samples from (T3). The references here are prose context, not
+a formal bibliography; the bibliography is the paper's concern.
+
+### The game (FreqDist)
+
+Fix a value support supp and a codec, both PUBLIC. The distinguishing game between
+a challenger and an adversary A runs as follows.
+
+1. A chooses two storage-frequency distributions p0 and p1 over the SAME support
+   supp, with arbitrary, possibly very different, multiplicities. (For example
+   p0 may pile almost all mass on one value and p1 may be balanced; only the set
+   of distinct values is required to agree, which is what fixes a common W by T3.)
+
+2. The challenger samples b <- {0, 1} uniformly, builds the structure
+   `encoded_retrieval<ribbon_retrieval<M>, codec>` from a key set whose value
+   assignment realizes the frequency profile p_b, and gives A oracle query access
+   to the built instance.
+
+3. A issues queries on NON-MEMBER keys of its choice, observes the returned
+   (decoded) values, and finally outputs a guess b' in {0, 1}.
+
+The advantage is
+
+    Adv(A) = | 2 * Pr[b' = b] - 1 |,
+
+the standard distinguishing advantage (0 for a guess no better than a coin, 1 for
+perfect distinguishing). A wins to the extent it can tell which frequency profile
+was deployed from non-member outputs alone, which is exactly recovering storage
+frequency information.
+
+The game is meaningful only ABOVE the span threshold (T4): below threshold the
+codec does not control the output law at all (the step-function regime of T4
+applies and the support is too thin to realize the codespace shares), so the
+comparison is not about frequency in the intended sense. We therefore assume supp
+is above threshold (rank pi|_W = log2 K, the natural deployment regime in which
+both p0 and p1 induce full codec control). Both profiles share this W because they
+share supp (T3).
+
+### Idealized result: zero advantage under M1
+
+THEOREM (FreqDist, idealized, model M1). Under the idealization M1 the FreqDist
+advantage is exactly zero: Adv(A) = 0 for every adversary A, computationally
+unbounded and adaptive included.
+
+PROOF. By T3, the stored-pattern span W is a function of supp alone and is
+invariant under any change of the multiplicities that preserves the support; p0
+and p1 share supp, hence induce the same W. By T1 (Step 5) the idealized non-
+member output law under either profile is
+
+    P(out(y) = v) = |class(v) intersect W| / |W|,
+
+a function of W and the codec's decode classes only, with no multiplicity term.
+Both inputs (W, and the classes class(v)) are identical for p0 and p1. Therefore
+the non-member output law under p0 EQUALS the non-member output law under p1: the
+two oracles A interacts with are the SAME distribution. No function of identically
+distributed observations can distinguish their source, so Pr[b' = b] = 1/2 for
+every A regardless of the number or adaptivity of queries, and Adv(A) = 0. QED.
+
+The content is entirely T3 (W depends only on supp; multiplicities do not enter)
+plus T1 (the law is a function of W and the codec). The advantage is zero not
+because distinguishing is hard but because there is nothing to distinguish: the
+two oracles are one and the same law.
+
+### Real bound: advantage at most twice the summed T5 deviation
+
+Under the real construction the two oracles are not exactly equal: each profile's
+build solves its own banded GF(2) system and so has its own solution matrix z,
+inducing its own near-uniform (rather than exactly uniform) law on the shared W.
+Write law_real(p_b) for the real non-member output law under profile p_b and recall
+delta(p_b) = TV(law_real(p_b), law_M1), the per-build T5 deviation from the shared
+M1 law. (The M1 law is the SAME object for both, being frequency-independent by
+T3: W is common, so law_M1 is common.)
+
+The standard fact that statistical distinguishing advantage is bounded by total
+variation gives
+
+    Adv(A) <= 2 * TV(law_real(p0), law_real(p1))
+
+for any adversary observing samples from one of the two laws. (The factor 2 is the
+convention attached to Adv = |2 Pr[b' = b] - 1|; with the alternative convention
+Adv = |Pr[b' = b in 0,1] - 1/2| the bound reads <= TV. The optimal single-sample
+distinguisher achieves exactly the TV, and additional independent non-member
+queries do not raise the per-query law beyond TV between the two product laws in
+the regime considered; the bound is the per-instance leakage cap.) Routing
+through the common M1 law and applying the triangle inequality for TV,
+
+    TV(law_real(p0), law_real(p1))
+        <= TV(law_real(p0), law_M1) + TV(law_M1, law_real(p1))
+        =  delta(p0) + delta(p1),
+
+so
+
+    Adv(A) <= 2 ( delta(p0) + delta(p1) ).
+
+This is the real FreqDist bound. It is the T5 security hook, now derived in the
+game. Plugging in the T5 numbers (the deviation budget T5 supplies):
+
+  - Both profiles rich (each codec class backed by many keys, W comfortably above
+    threshold): delta(p0) ~ delta(p1) ~ 0.003, so Adv(A) <= 2(0.003 + 0.003) =
+    0.012.
+  - One profile at the threshold EDGE (a minority class stored only a handful of
+    times, the E2 skew_a regime): delta ~ 0.017 on the thin side and ~0.003 on the
+    rich side, so Adv(A) <= 2(0.017 + 0.003) = 0.04.
+
+E2 (the empirical FreqDist experiment, `benchmarks/freq_independence/`) CONFIRMS
+this bound and, more tellingly, confirms its SHAPE. The measured cross-profile
+advantage sits at the per-build noise floor and does NOT grow with the frequency
+gap between p0 and p1. The cross-profile pairs uniform-vs-skew_a, mid-vs-skew_a,
+and skew_b-vs-skew_a all land at the same ~0.014 magnitude, tracking the noisier
+(thin) profile skew_a's own same-seed ~0.019 baseline, despite the three pairs
+having very different storage-frequency gaps (33/33/33, 50/25/25, and 90/5/5 each
+against 99/0.5/0.5). The pair uniform-vs-skew_b (a real 33-vs-90 frequency gap,
+both profiles rich) sits at the ~0.0036 floor. So the advantage is governed by the
+redundancy of the thinner build (its delta), exactly as 2(delta(p0) + delta(p1))
+predicts, and is independent of the frequency difference, exactly as the idealized
+Adv = 0 demands. The measured advantage is the residual T5 noise, not a frequency
+signal.
+
+### Why this is an independence result, not a comparative one
+
+The claim is an INDEPENDENCE statement: the non-member channel is independent of
+storage frequency. The idealized form is the cleanest possible such statement,
+the two oracles are the identical distribution, Adv = 0; the real form weakens it
+only to a small constant set by per-build deviation, with no frequency-gap term.
+It is NOT a comparative claim of the form "codec X leaks c times less frequency
+than codec Y," and it is deliberately not phrased that way. A comparative,
+directional reading is exactly what admitted the sign error in the multi-instance
+coincidence-oracle analysis, where "minimizes the coincidence sum" was misread as
+"defends better" when the defender direction is the reverse (see the reconciliation
+subsection below, and its CORRECTION note). An indistinguishability statement
+carries no direction to invert: Adv = 0 means the channel reveals nothing about
+frequency, full stop, and the real bound caps the residual symmetrically in
+delta(p0) and delta(p1) with no sign attached to which profile is "more
+concentrated." What the non-member channel does carry is only the PUBLIC codec
+shares q = (alpha(v)) (above threshold the law equals alpha; the q here is the
+codespace-share vector of T4), and the support, both public design choices. It
+never carries the private storage frequencies m_v.
+
+### Scope and boundary
+
+This section defends exactly one channel against exactly one attack, and it is
+worth being explicit about the perimeter.
+
+  - What it covers. The value-FREQUENCY channel of non-member outputs: an adversary
+    with non-member oracle access cannot learn the storage-frequency distribution
+    of values in S. Idealized advantage zero (M1, from T1 and T3); real advantage
+    at most 2(delta(p0) + delta(p1)), a small constant governed by storage
+    redundancy and independent of the frequency gap (T5, E2).
+
+  - What it does NOT cover. It says nothing about access-pattern leakage (which
+    keys are queried, and any correlation structure across queries), nothing about
+    volume / size leakage, and nothing about the multi-instance coincidence oracle.
+    The coincidence oracle is a DIFFERENT game (the adversary correlates t shared-
+    function redeployments and predicts membership from output coincidence, not
+    frequency from a single instance); it is defeated by CONCENTRATION of alpha,
+    the opposite codec choice from the one that is harmless here, and it is treated
+    in the reconciliation subsection below. The two games have opposite optimal
+    codecs, which is the central tension that subsection resolves.
+
+  - Standing assumption. Above-threshold support (T4, rank pi|_W = log2 K) is
+    assumed throughout, so that both profiles realize full codec control and the
+    common-W argument of T3 applies. Below threshold the game is not the intended
+    frequency game.
+
+We do not claim a general confidentiality result. The honest statement is
+narrow and strong: on its one channel, against its one attack, in its deployment
+regime, frequency analysis has no purchase, structurally, by T3, with a quantified
+real-world residual from T5.
 
 ## The two attacks pull opposite ways: reconciliation
 
