@@ -191,7 +191,14 @@ There is no step in the builder that injects a pattern outside W into z
 Should a future builder variant fill free slots with nonzero patterns, or
 add a non-W constant to the right-hand sides, this step would fail and the
 reachable set could exceed W; the property is therefore a property of this
-builder, not of ribbon retrieval in the abstract. The computational check
+builder, not of ribbon retrieval in the abstract. One builder variant does
+NOT break it: storing a uniform WITHIN-CLASS representative encode_random(v)
+in place of the canonical codeword (the randomized-encoding lemma after T4b,
+resolving Q#5). That variant changes the stored right-hand sides, hence the
+span W and the solution z, but only by adding directions inside ker(pi): it
+leaves pi(W), and so the entire non-member law, exactly invariant. It is the
+benign case (off-set-invisible, white-box-divergent), not the span-breaking
+one warned against here. The computational check
 in `tests/v3/test_prefix_codec.cpp` (tag `[span]`) verifies the inclusion
 direction consistent with this corrected statement: across 30000 distinct
 non-member queries every output's re-encoded canonical pattern landed in W
@@ -769,6 +776,100 @@ formula for all W, and the realizability of the designed target versus the unrea
   the stored-codeword span gives q = (1/2, 1/4, 1/8, 1/8), three distinct positive masses). Full-span
   control gives q(v) = 2^(-l_v), the codec's designed Kraft law (achieved by W = GF(2)^M); a uniform
   target is unreachable by the dimension argument (closest TV = 1/4 for that codec).
+
+### Randomized encoding: invariance plus white-box divergence (resolves Q#5)
+
+The genericity note for T2 (Step 3) was explicit that the builder injects no pattern outside W: it stores
+the CANONICAL codeword c(x) = aligned(x) of each value, the unique class representative whose within-class
+bits are zero. The codec already exposes the alternative: encode_random(v, rng) returns a UNIFORM RANDOM
+representative of class(v), setting the bottom M - l_v bits at random instead of zero. Wiring encode_random
+into the builder (in place of the canonical encode) was the one open item earlier drafts deferred, recorded
+here as Q#5. We now settle it as a lemma.
+
+The within-class directions are exactly the kernel of the value quotient. By construction class(v) =
+aligned(v) + C_{l_v}, and the within-class subspace C_{l_v} = ker(pi) restricted to that class is spanned by
+the bottom M - l_v standard basis vectors: it is the same nested flag C_M subset ... subset C_1 that T4b
+uses. A within-class draw replaces aligned(v) by aligned(v) XOR c with c in C_{l_v}; equivalently it adds a
+vector lying in ker(pi). So pi(aligned(v) XOR c) = pi(aligned(v)) for every draw: the value quotient does not
+see the within-class bits at all.
+
+LEMMA (randomized-encoding invariance plus divergence). Fix the key set S and the stored values v(x).
+Replace each stored canonical codeword c(x) = aligned(x) by a uniform within-class representative
+c'(x) = encode_random(v(x)) = aligned(x) XOR c_x with c_x in C_{l_{v(x)}} drawn uniformly. Let W = span{ c(x) }
+and W' = span{ c'(x) } be the two stored-pattern spans. Then:
+
+  (i)  pi(W') = pi(W) EXACTLY (the projection of the stored span onto the value quotient Q is invariant), and
+       hence the ENTIRE non-member output law is invariant: q'(v) = |class(v) intersect W'| / |W'| equals
+       q(v) = |class(v) intersect W| / |W| for every value v.
+
+  (ii) The ribbon solution matrix z' (the white-box snapshot) DIVERGES from z per build: it solves a
+       different right-hand side (c'(x) instead of c(x), and a fresh draw each build), so z' != z in general
+       even at a fixed ribbon seed.
+
+PROOF.
+(i) Each generator c'(x) = c(x) XOR c_x differs from c(x) by c_x in ker(pi), so pi(c'(x)) = pi(c(x)). The
+    projection pi is GF(2)-linear, so it carries spans to spans: pi(W') = span{ pi(c'(x)) } =
+    span{ pi(c(x)) } = pi(W). The non-member law depends on W only through pi(W): by T1/T2 the pre-decoding
+    output is uniform on the support W (M1 on the proven support R(z) = W), and by the subspace-meets-coset
+    lemma the mass q(v) = |class(v) intersect W| / |W| is a function of how W sits relative to the class
+    partition, which is exactly the data pi(W) records (the realizability formula
+    q(v) = h_v * 2^(dim(W intersect C_{l_v}) - dim W) is computed from W's incidence with the flag, and the
+    hit indicator h_v = [aligned(v) in W + C_{l_v}] together with the intersection dimensions
+    dim(W intersect C_{l_v}) are all determined by pi(W)). Since pi(W') = pi(W), every q'(v) = q(v).
+    The absolute span SIZE may differ (|W'| can exceed |W|: the within-class bits can raise dim W by adding
+    directions inside ker(pi)), but those added directions lie in the kernel and cancel in the normalized
+    mass, so each class mass is pinned.
+(ii) The ribbon build solves a_x^T z = c'(x) for all x in S (versus a_x^T z = c(x) for the canonical build);
+    a different right-hand side yields a different solved z by back-substitution, and a fresh within-class
+    draw per build re-randomizes it again. There is no contradiction with (i): (i) is a statement about
+    pi(W), an invariant of the stored VALUES modulo the within-class bits, while (ii) is a statement about
+    the solved SNAPSHOT z, which depends on those very bits. QED.
+
+Two consequences.
+
+  (C1) Off-set statistical invisibility. By (i) the entire non-member value-frequency channel q(.) is
+       UNCHANGED by within-class randomization: there is no off-set distribution gap to detect, and an
+       attacker who can only sample non-member outputs sees identically distributed streams from a canonical
+       and a randomized build. This is exact, not asymptotic.
+
+  (C2) White-box snapshot entropy at zero per-query cost. By (ii) two builds of the SAME data (same S, same
+       values) produce DIFFERENT solution matrices z. Within-class randomization therefore maximizes the
+       entropy of the white-box snapshot (the serialized solution): an adversary who reads the static
+       structure off disk cannot distinguish two randomized builds of the same data from two builds of
+       DIFFERENT data any better than the off-set law already allows, and the canonical zero-bit pattern (a
+       fixed, low-entropy choice) is replaced by a uniform within-class one. This is a snapshot / white-box
+       confidentiality property, obtained at zero per-query cost (the query path is unchanged; the lookup is
+       still a single a^T z).
+
+Primitive, and what is new here. The primitive is textbook WIRETAP COSET CODING (Wyner 1975,
+`wyner1975wiretap`; Ozarow and Wyner 1984, `ozarowwyner1984wiretap`; and the secrecy coset-code line that
+followed). In that setting a message is a COSET of a fixed subspace and the encoder transmits a UNIFORM
+in-coset representative, so the syndrome (the message) is fixed while the within-coset choice is randomized
+to confuse a wiretapper. Here a codec class class(v) = aligned(v) + C_{l_v} is exactly a coset of the
+within-class subspace C_{l_v}, and encode_random picks a uniform in-coset representative: this IS
+coset-coding randomization, transplanted to the RIGHT-HAND SIDE of a STATIC GF(2) retrieval structure. The
+randomization primitive is not new. The NEW content is the invariance-plus-divergence STATEMENT for this
+static structure: that within-coset randomization of the stored right-hand sides leaves the non-member output
+law of the SOLVED structure exactly invariant (i) while diverging the solved snapshot (ii), i.e. it is
+off-set-invisible and white-box-divergent simultaneously. Wiretap coset coding studies a TRANSMITTED coset
+representative against an eavesdropper on a noisy channel; we study a STORED coset representative against an
+adversary reading the static solved structure, and the conserved quantity is the projected span pi(W) that
+governs the codec-controlled law, not a channel capacity.
+
+Computational confirmation. The Catch2 test tagged [randomized] (tests/v3/test_randomized_encoding.cpp)
+gates all three claims at fixed rng seeds. (1) EXACT invariance: over 1300 random within-class re-encodings
+across four codecs (the M = 4 skew {1,2,3,3} and three M = 6 codecs), every per-class mass q(v) is
+bit-identical between the canonical and randomized stored sets, asserted by integer cross-multiplication
+hit_c * |W'| == hit_r * |W| so the comparison is exact rather than floating-point, while |W| itself is
+observed to change (it grows from 8 to 16 on the skew witness), confirming the masses are pinned even as the
+span size moves. (2) EMPIRICAL invariance: a canonical encoded_retrieval and a randomized ribbon build on the
+same 2000 keys/values (M = 8 prefix codec) agree on the non-member decoded distribution over 30000 queries to
+TV = 0.0039, well inside sampling noise, with member lookups correct in both. (3) WHITE-BOX divergence: 1988
+of 2196 serialized solution bytes differ between the canonical and randomized builds (about 90 percent),
+while the decoded non-member law is the same. The standalone discovery probe corroborates at larger query
+budgets: the empirical non-member TV(canonical, randomized) is 7e-3 over 2M queries, equal in order to the
+TV between two same-data different-ribbon-seed CANONICAL builds (pure sampling noise, shrinking like
+1/sqrt(Q)), and the white-box byte divergence 195/300 matches a plain reseed's 213/300.
 
 ## T5: the real-incidence deviation
 
@@ -1779,7 +1880,7 @@ drafts had explicitly deferred as open.
 
 ### Differentiation from adjacent work (explicit)
 
-Four adjacencies deserve an explicit boundary, since each shares a goal or a
+Five adjacencies deserve an explicit boundary, since each shares a goal or a
 formula with this note while differing in substance.
 
 1. The author's singular-hash-map (bernoulli_maps, `towell_bernoulli_maps`). It
@@ -1816,6 +1917,21 @@ formula with this note while differing in substance.
    frequency-independent by construction (T3), with no online smoothing, no fake
    traffic, and no padding. Same goal, different mechanism and different layer.
 
+5. Wiretap coset coding (Wyner 1975, `wyner1975wiretap`; Ozarow and Wyner 1984,
+   `ozarowwyner1984wiretap`; and the secrecy coset-code line that followed). It
+   shares the PRIMITIVE used by the randomized-encoding lemma after T4b: a message
+   is a coset of a fixed subspace and the encoder emits a uniform in-coset
+   representative to confuse a wiretapper, exactly what encode_random does to a
+   codec class class(v) = aligned(v) + C_{l_v}. The primitive is theirs. What is new
+   here is the invariance-plus-divergence STATEMENT for a STATIC GF(2) RETRIEVAL
+   structure: within-coset randomization of the STORED right-hand sides leaves the
+   non-member output law of the SOLVED structure exactly invariant (pi(W) conserved)
+   while diverging the solved snapshot z, i.e. off-set-invisible and
+   white-box-divergent at once. Wiretap coding studies a TRANSMITTED representative
+   against a channel eavesdropper and conserves a channel quantity; we study a STORED
+   representative against an adversary reading the static structure and conserve the
+   projected span pi(W) that governs the codec-controlled law.
+
 ### Home framing
 
 To be precise about where each piece lives: the ABSTRACT theory (the codec-output
@@ -1846,9 +1962,13 @@ is NOVEL, and what is OUT OF SCOPE) is recoverable from this one file.
   codec control collapses, the collapse lands on the T4 step TV = 0.5, and
   d* >= (K/2) m_min, so control survives at least (K/2) m_min erasures: this
   converts T5's open m_min redundancy conjecture into a theorem, for the balanced
-  codec), and the idealized FreqDist theorem (advantage exactly zero under M1).
-  These carry proofs verified by the computational checks tagged [gf2], [span],
-  [threshold], [skewed], [cogirth], and [contrastive].
+  codec), the randomized-encoding invariance lemma (storing a uniform within-class
+  representative encode_random(v) in place of the canonical codeword leaves pi(W),
+  and hence the entire non-member law q(.), EXACTLY invariant while diverging the
+  white-box solution snapshot z: off-set-invisible and white-box-divergent, which
+  resolves the deferred Q#5), and the idealized FreqDist theorem (advantage exactly
+  zero under M1). These carry proofs verified by the computational checks tagged
+  [gf2], [span], [threshold], [skewed], [randomized], [cogirth], and [contrastive].
 
 - MEASURED: T5 (the real ribbon band deviates from the M1 idealization by
   delta = TV(law_real, law_M1), characterized empirically as small and
@@ -1868,7 +1988,9 @@ is NOVEL, and what is OUT OF SCOPE) is recoverable from this one file.
   flag, where classes are cosets of different subspaces, is the natural follow-on).
   (The m_min redundancy conjecture and the balanced cogirth / robustness question,
   formerly open here, are now RESOLVED as T5b above and listed under PROVEN; the
-  SKEWED-codec mass characterization, formerly open, is RESOLVED as T4b.) The
+  SKEWED-codec mass characterization, formerly open, is RESOLVED as T4b; and the
+  randomized-encoding question Q#5, formerly deferred, is RESOLVED as the
+  randomized-encoding invariance lemma above and listed under PROVEN.) The
   security treatment defends
   exactly one channel (the non-member value-frequency channel) against exactly one
   attack (single-instance frequency analysis), plus the reconciliation of the
