@@ -54,6 +54,7 @@ set(MAPH_TEST_SOURCES
     test_skewed_realizability.cpp
     test_randomized_encoding.cpp
     test_cogirth_robustness.cpp
+    test_cogirth_graded.cpp
     test_gf2.cpp
 )
 
