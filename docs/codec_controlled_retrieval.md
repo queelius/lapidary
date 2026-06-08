@@ -634,8 +634,10 @@ the two-valued conclusion (mass 0 on missed classes, the same 1/K' on every hit 
 SKEWED codec (variable codeword lengths, as in a genuine Huffman code) the classes have UNEQUAL sizes
 2^(M - l_v) and are cosets of DIFFERENT subspaces, so that conclusion can FAIL. This subsection settles
 what happens instead: the per-class mass is GRADED (it can take distinct positive values on distinct
-hit classes), and the realizable mass vectors are a structured set, a non-increasing ladder in code
-length. This resolves the case T4 left open for the balanced argument.
+hit classes), and every realizable mass vector satisfies a necessary structural constraint, a
+non-increasing ladder in code length (the flag/ladder form is necessary; it is not a complete
+characterization of the realizable set, as the uniform vector shows). This resolves the case T4 left
+open for the balanced argument.
 
 The within-class flag. Fix the prefix codec with member values v of canonical left-aligned codewords
 aligned(v) of length l_v. The patterns in class(v) are exactly those whose top l_v bits equal
@@ -671,9 +673,11 @@ before). Two facts about this formula:
 
   - (Ladder.) Because the C_l form a flag, dim(W intersect C_l) is monotone NON-INCREASING in l (a
     larger subspace can only intersect W in a larger-or-equal subspace). Hence among HIT classes a
-    shorter codeword carries at least the mass of any longer one: the realizable masses are a
-    NON-INCREASING LADDER in code length. The realizable set is structured, not arbitrary; it lives on
-    the geometric grid {0} union {2^(-j)} and is ordered by code length.
+    shorter codeword carries at least the mass of any longer one: the realizable masses satisfy a
+    NON-INCREASING LADDER condition in code length. This is a necessary structural constraint on the
+    realizable set, not a complete characterization; a vector satisfying the ladder condition need not
+    be realizable (as the uniform vector illustrates). Individual realizable masses live on the
+    geometric grid {0} union {2^(-j)} and are ordered by code length.
   - (Full-span punchline.) When W is the FULL space GF(2)^M, every class is hit (h_v = 1) and
     dim(W intersect C_{l_v}) = dim C_{l_v} = M - l_v, so q(v) = 2^(M - l_v) / 2^M = 2^(-l_v): the mass
     is EXACTLY the codec's designed Kraft / codespace-share law alpha(v). Full control of the
@@ -702,16 +706,35 @@ witness that settles the open case. (Here W happens to be the full stored-codewo
 Kraft-tight codec, q coincides with the designed shares 2^(-l_v); a balanced codec on the same M = 4
 was re-confirmed to stay SHARP, with a single positive mass on its hit classes.)
 
-The impossibility corollary. The ladder is a genuine OBSTRUCTION. A UNIFORM target over a skewed codec
-is unreachable by any W: whenever the shortest-codeword class A is hit its mass is the top of the
-ladder and strictly exceeds the mass of any strictly longer hit class, so the vector can never be flat.
-For the skew {1, 2, 3, 3} codec the closest reachable q to the uniform (1/4, 1/4, 1/4, 1/4) has
-total-variation distance exactly 1/4 > 0 (the nearest realizable vector is (1/2, 1/4, 1/4, 0)). More
-generally any target that is not a non-increasing ladder in code length is unreachable. By contrast the
-codec's DESIGNED 2^(-l) law IS reachable: it is the full-span q above (the K-1 seed-codeword corollary
-of T4 supplies it for the canonical patterns, and is not the novel content here). So the skewed regime
-trades the balanced "flat or nothing" dichotomy for a controllable ladder whose extreme point is the
-designed Kraft distribution itself.
+The impossibility corollary. The ladder condition is a genuine OBSTRUCTION, but the impossibility of
+uniform requires a separate dimension argument (the ladder condition alone is necessary, not sufficient:
+uniform is itself a non-increasing ladder yet is unreachable, so its impossibility is not explained by
+the ladder criterion alone). The correct argument is as follows.
+
+The codec classes partition GF(2)^M and the codec is Kraft-tight, so any realizable q is a
+probability vector: sum_v q(v) = 1. The shortest-codeword class A (length 1) is always hit (its
+within-class subspace C_1 has dim M - 1, so the coset condition is easily satisfied), and q(A) =
+2^(d_1 - dim W) where d_1 = dim(W intersect C_1) <= min(dim W, M - 1). Suppose for contradiction q is
+uniform, q(v) = 1/4 for all four classes. Then q(A) = 1/4, so d_1 = dim W - 2. For q to be uniform
+the non-increasing ladder forces dim(W intersect C_l) = dim W - 2 for every length l present; in
+particular dim(W intersect C_1) = dim W - 2. But then dim(W + C_1) = dim W + (M - 1) - (dim W - 2) =
+M + 1 > M, which is impossible in GF(2)^M. Hence d_1 is not dim W - 2, and the only values consistent
+with the formula are d_1 = dim W (giving q(A) = 1, degenerate: W subset C_1) or d_1 = dim W - 1
+(giving q(A) = 1/2). Neither gives q(A) = 1/4, so q can never be flat at 1/4.
+
+Therefore a UNIFORM target over this skewed codec is unreachable by any W. The closest reachable q to
+uniform (1/4, 1/4, 1/4, 1/4) has total-variation distance exactly 1/4 > 0: the nearest realizable
+vector is (1/2, 1/4, 1/4, 0) (and the witness (1/2, 1/4, 1/8, 1/8) also attains TV = 1/4 from
+uniform). The q(A) = 1/2 contribution alone gives L1 distance 1/2 to uniform's 1/4, a gap of 1/4, so
+total-variation distance is at least 1/4. This bound holds over ALL subspaces W of GF(2)^M, not only
+the member-codeword spans. More generally any target that fails the non-increasing-ladder NECESSARY
+condition is unreachable for the same reason (the ladder criterion handles those cases directly); the
+dimension argument handles targets that pass the ladder condition but are still unreachable.
+
+By contrast the codec's DESIGNED 2^(-l) law IS reachable: it is achieved by W = GF(2)^M as shown
+directly in the full-span punchline above (q(v) = 2^(-l_v) for all v), which is the novel constructive
+content here. So the skewed regime trades the balanced "flat or nothing" dichotomy for a controllable
+ladder whose extreme point is the designed Kraft distribution itself.
 
 Computational confirmation. The witness, the flag formula, the non-increasing ladder, the full-span
 punchline, and the uniform-unreachable corollary are checked exactly (dyadic rationals over |W|) in
@@ -736,11 +759,13 @@ formula for all W, and the realizability of the designed target versus the unrea
 - The skewed (variable-length) codec lacks a single homophone subspace, so the balanced two-valued
   dichotomy fails. T4b resolves this case: the classes are cosets of the nested within-class flag
   C_M subset ... subset C_1, the mass is q(v) = h_v * 2^(dim(W intersect C_{l_v}) - dim W), and because
-  the flag is nested the realizable masses are a NON-INCREASING LADDER in code length. The skewed
-  regime is therefore GRADED, not sharp (explicit witness: the skew {1,2,3,3} codec on M = 4 with W =
+  the flag is nested every realizable mass vector satisfies a NON-INCREASING LADDER condition in code
+  length (this is a necessary constraint, not a complete characterization: the uniform vector satisfies
+  the ladder condition yet is unreachable, as the dimension argument in T4b shows). The skewed regime is
+  therefore GRADED, not sharp (explicit witness: the skew {1,2,3,3} codec on M = 4 with W =
   the stored-codeword span gives q = (1/2, 1/4, 1/8, 1/8), three distinct positive masses). Full-span
-  control gives q(v) = 2^(-l_v), the codec's designed Kraft law; a uniform target is unreachable
-  (closest TV = 1/4 for that codec).
+  control gives q(v) = 2^(-l_v), the codec's designed Kraft law (achieved by W = GF(2)^M); a uniform
+  target is unreachable by the dimension argument (closest TV = 1/4 for that codec).
 
 ## T5: the real-incidence deviation
 
