@@ -1122,30 +1122,35 @@ THEOREM (T5b). For the balanced codec with stored column system G of rank k over
 
   (1) d* is the EXACT, TIGHT adversarial erasure budget. Deleting fewer than d*
       stored keys leaves rank G = k for EVERY deletion (codec control intact, the
-      M1 regime, TV at the floor); and there is a set of d* well-chosen deletions
-      whose removal drops the rank to k-1, stepping control into the T4 BROKEN
-      regime, where the realized non-member law is the T4 step law and its
-      TV-to-codespace is EXACTLY 0.5.
+      M1 regime); and there is a set of d* well-chosen deletions whose removal
+      drops the rank to k-1, stepping control into the T4 BROKEN regime, where
+      the realized non-member law is the T4 step law and its TV-to-codespace is
+      EXACTLY 0.5.
   (2) (Erasure / error duality.) floor((d* - 1) / 2) corrupted stored equations are
       correctable: the same minimum distance that gives an erasure budget of d* - 1
       gives an error-correction radius of floor((d* - 1) / 2).
-  (3) (The m_min bridge.) d* >= (K/2) * m_min, where m_min = min_v m_v is the
-      minimum per-class store count. Hence codec control survives at least
-      (K/2) * m_min adversarial erasures.
+  (3) (The m_min bridge, assuming full support.) Under the additional hypothesis
+      that all K value-patterns are stored (full support: m_v >= 1 for every v in
+      Q), d* >= (K/2) * m_min, where m_min = min_v m_v is the minimum per-class
+      store count. Hence codec control survives at least (K/2) * m_min adversarial
+      erasures. Without full support an unstored class contributes 0 columns to any
+      hyperplane complement, and the bound can fail (e.g., K=4, k=2: three stored
+      patterns at multiplicities 10, 1, 1, one unstored; the heaviest complement
+      holds only the one-multiplicity pattern, so d* = 1 but (K/2)*m_min = 2).
 
 Proof.
 
 (1) This is the textbook erasure-correction fact, transported through the sharp T4
 step. Erasing a stored key DELETES its column from G. By the definition of the
-cogirth, deleting any set of size < d* leaves a set of columns that does NOT
-contain a cocircuit, hence still spans Q (rank k); this is the universal
-("for every deletion") guarantee. By (T5b.1) there exists a hyperplane H capturing
+cogirth, deleting any set of size < d* removes no cocircuit (the smallest
+cocircuit has size d*), so the surviving columns still span Q (rank k); this is
+the universal ("for every deletion") guarantee. By (T5b.1) there exists a hyperplane H capturing
 (total - d*) columns, and deleting exactly the d* columns OUTSIDE H leaves all
 survivors inside H, a proper subspace, so the surviving rank is at most k-1; since a
 single cocircuit deletion drops the rank by exactly one, it is k-1. The minimum
 deletion that breaks full rank is therefore exactly d*, the cogirth, which is the
-matroid-dual statement of the minimum distance of the code whose generator matrix is
-G. So d* is exact and tight. The VALUE in the broken regime is pinned by the sharp
+matroid-dual statement of the minimum distance of the code whose parity-check matrix
+is G (the dual distance of G). So d* is exact and tight. The VALUE in the broken regime is pinned by the sharp
 T4 step: at surviving rank k-1 the image pi(W) is a hyperplane of Q, so by the T4
 step law exactly K' = 2^(k-1) = K/2 classes are HIT, each at mass 1/K' = 2/K, and
 the other K/2 classes are MISSED at mass 0. Against the balanced codespace shares
@@ -1166,13 +1171,17 @@ code of minimum distance d* (here d* is the cogirth = dual distance of G) correc
 any d* - 1 erasures and any floor((d* - 1) / 2) errors; an erased stored equation
 is a known-location erasure, a corrupted one is an unknown-location error.
 
-(3) Every hyperplane H of Q misses exactly K/2 of the K distinct value-patterns
-(its complement contains K/2 points of Q, all present on full support), and each
-missed value-stack contributes at least m_min columns to the complement. Hence the
-deletion count for any H is at least (K/2) m_min, and by (T5b.1) so is the minimum,
-d* >= (K/2) m_min. This is tight: placing the K/2 thinnest stacks (m_min each)
-outside a single hyperplane and the K/2 fat stacks inside makes that hyperplane the
-maximizer and gives d* = (K/2) m_min exactly. QED.
+(3) Under full support, every hyperplane H of Q misses exactly K/2 of the K
+distinct value-patterns (its complement contains K/2 points of Q, all present by
+hypothesis), and each missed value-stack contributes at least m_min columns to the
+complement. Hence the deletion count for any H is at least (K/2) m_min, and by
+(T5b.1) so is the minimum, d* >= (K/2) m_min. Tightness: for the uniform-
+multiplicity full-support instance (all m_v = m), every hyperplane holds exactly
+K/2 patterns each with m columns, so d* = Km - (K/2)m = (K/2)m = (K/2)m_min;
+the bound is achieved with equality and m_min = m. For non-uniform full-support
+profiles a binding profile attaining equality exists (confirmed computationally in
+the companion test: the binding-profile cases realize d* = (K/2)m_min exactly).
+QED.
 
 #### What this converts, and the framing
 
