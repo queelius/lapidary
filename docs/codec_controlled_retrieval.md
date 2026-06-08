@@ -8,8 +8,10 @@ become the mathematical substance of the towell2026codec paper. The
 results are organized as a sequence of theorems T1 through T5; this file
 establishes T1 and T2 (the idealized uniformity result on the stored-pattern
 span), T3 (frequency independence), T4 (the sharp codec-control threshold,
-stated as transversality of W to the codec's class partition), and T5 (the
-real-incidence deviation, characterizing how far the real near-uniform ribbon
+stated as transversality of W to the codec's class partition) together with T4b
+(its skewed / variable-length resolution: the mass is graded over the within-class
+flag, and the realizable set is a non-increasing ladder in code length), and T5
+(the real-incidence deviation, characterizing how far the real near-uniform ribbon
 band departs from the T1 idealization). The security model (the FreqDist game
 and its formal statement) is the dedicated section "Security: frequency-analysis
 resistance (the FreqDist game)" after T5.
@@ -624,31 +626,101 @@ K' = |W| / 1 = |W|. For an arbitrary W (not contained in the "low bits zero" tra
 the correct per-hit-class mass is |W intersect C| / |W| = 1 / K', which need not equal 1 / |W|. The same M = 4 patterns are the worked example in docs/CODESPACE_NONMEMBERS.md and the
 [span] test's balanced length-2 codec.
 
-### Remark: the general (skewed / variable-length) codec
+### T4b: the skewed (variable-length) codec is graded, and the realizable set
 
 The clean coset-counting argument above uses one feature of the balanced case essentially: a SINGLE
 homophone subspace C describes the whole partition, so every class is a coset of the same subspace and
-the subspace-meets-coset lemma applies uniformly. For a SKEWED codec (variable codeword lengths, as in
-a genuine Huffman code) the classes have UNEQUAL sizes 2^(M - l_v) and are cosets of DIFFERENT
-subspaces (the within-class directions of value v are the low M - l_v bits, a subspace C_v whose
-dimension depends on l_v). There is no common C, so the lemma does not apply uniformly and the mass
-need not be two-valued: different classes can carry different positive densities. Concretely, the
-single-subspace lemma's two-valued conclusion (mass is 0 or the same constant 1/K' on every hit
-class) no longer applies, because that conclusion depends on ALL classes being cosets of the SAME C.
-Whether a genuinely graded regime (distinct positive masses on distinct hit classes) is achievable
-for some specific skewed codec and some W is not established here and we do not claim it.
+the two-valued conclusion (mass 0 on missed classes, the same 1/K' on every hit class) follows. For a
+SKEWED codec (variable codeword lengths, as in a genuine Huffman code) the classes have UNEQUAL sizes
+2^(M - l_v) and are cosets of DIFFERENT subspaces, so that conclusion can FAIL. This subsection settles
+what happens instead: the per-class mass is GRADED (it can take distinct positive values on distinct
+hit classes), and the realizable mass vectors are a structured set, a non-increasing ladder in code
+length. This resolves the case T4 left open for the balanced argument.
 
-The full-control condition still has a clean abstract statement: control holds iff for every value v,
+The within-class flag. Fix the prefix codec with member values v of canonical left-aligned codewords
+aligned(v) of length l_v. The patterns in class(v) are exactly those whose top l_v bits equal
+aligned(v)'s codeword bits, so
 
-    |class(v) intersect W| / |W| = alpha(v),
+    class(v) = aligned(v) + C_{l_v},
 
-i.e. W meets each class in proportion to that class's size. This is a "W is in general position with
-respect to the (unequal) class partition" condition. But characterizing WHICH supports W achieve it,
-and describing the failure modes (is the skewed transition still sharp, or genuinely graded?), is not
-settled by the balanced argument and we do NOT claim it here. We state the balanced threshold as the
-proven, sharp result and explicitly DEFER a full characterization of the skewed case as open. (This
-matches the risk note in the research plan: the skewed generalization is the part of T4 most likely to
-hide subtlety, and we decline to overclaim it.)
+a coset of the WITHIN-CLASS subspace
+
+    C_l = span of the bottom (M - l) standard basis vectors  (the low M - l bits),
+
+with dim C_l = M - l and |class(v)| = 2^(M - l_v). The crucial new structural input is that the C_l
+are NESTED: a longer codeword fixes more top bits, hence frees fewer low bits, so
+
+    {0} = C_M  subset  C_{M-1}  subset  ...  subset  C_1 = (low M - 1 bits),
+
+a complete flag in GF(2)^M. (In the balanced case all l_v are equal, every C_l is the single subspace
+C, and the flag collapses to one rung: that is exactly why the balanced argument was two-valued.)
+
+The realizability formula. The subspace-meets-coset lemma of the previous subsection used only that a
+class is a coset of SOME subspace; it applies to each class(v) = aligned(v) + C_{l_v} with its own
+C_{l_v}. Therefore W intersect class(v) is empty or a coset of W intersect C_{l_v}, and the idealized
+non-member mass is
+
+    q(v) := |class(v) intersect W| / |W| = h_v * 2^( dim(W intersect C_{l_v}) - dim W ),
+
+where the HIT INDICATOR
+
+    h_v = [ aligned(v) in W + C_{l_v} ]
+
+is 1 exactly when the coset meets W (the same "coset meets W iff its offset lies in W + C" condition as
+before). Two facts about this formula:
+
+  - (Ladder.) Because the C_l form a flag, dim(W intersect C_l) is monotone NON-INCREASING in l (a
+    larger subspace can only intersect W in a larger-or-equal subspace). Hence among HIT classes a
+    shorter codeword carries at least the mass of any longer one: the realizable masses are a
+    NON-INCREASING LADDER in code length. The realizable set is structured, not arbitrary; it lives on
+    the geometric grid {0} union {2^(-j)} and is ordered by code length.
+  - (Full-span punchline.) When W is the FULL space GF(2)^M, every class is hit (h_v = 1) and
+    dim(W intersect C_{l_v}) = dim C_{l_v} = M - l_v, so q(v) = 2^(M - l_v) / 2^M = 2^(-l_v): the mass
+    is EXACTLY the codec's designed Kraft / codespace-share law alpha(v). Full control of the
+    non-member output therefore reproduces the codec's designed frequency distribution, which the
+    balanced two-valued regime provably cannot (it can only ever produce a flat 1/K' on the hit
+    classes).
+
+The graded witness. Take the skew {1, 2, 3, 3} codec on M = 4 with values A, B, C, D of lengths
+1, 2, 3, 3 (Kraft = 1/2 + 1/4 + 1/8 + 1/8 = 1, tight). The canonical left-aligned codewords are
+
+    A = 0000 (len 1),  B = 1000 (len 2),  C = 1100 (len 3),  D = 1110 (len 3).
+
+Let W = span of all four stored codewords. Reducing {0000, 1000, 1100, 1110} over GF(2) gives the basis
+{1000, 0100, 0010}, so dim W = 3 and |W| = 8, with
+
+    W = { 0000, 0010, 0100, 0110, 1000, 1010, 1100, 1110 }.
+
+Decoding the eight elements of W and counting per value gives
+
+    q = ( q(A), q(B), q(C), q(D) ) = ( 1/2, 1/4, 1/8, 1/8 ).
+
+Three distinct positive masses occur (1/2, 1/4, 1/8), so this is genuinely GRADED: a single subspace
+meets distinct hit classes in distinct positive proportions, which the balanced single-homophone-
+subspace lemma forbids (it would force one common 1/K' on all hit classes). This is the explicit
+witness that settles the open case. (Here W happens to be the full stored-codeword span and, for this
+Kraft-tight codec, q coincides with the designed shares 2^(-l_v); a balanced codec on the same M = 4
+was re-confirmed to stay SHARP, with a single positive mass on its hit classes.)
+
+The impossibility corollary. The ladder is a genuine OBSTRUCTION. A UNIFORM target over a skewed codec
+is unreachable by any W: whenever the shortest-codeword class A is hit its mass is the top of the
+ladder and strictly exceeds the mass of any strictly longer hit class, so the vector can never be flat.
+For the skew {1, 2, 3, 3} codec the closest reachable q to the uniform (1/4, 1/4, 1/4, 1/4) has
+total-variation distance exactly 1/4 > 0 (the nearest realizable vector is (1/2, 1/4, 1/4, 0)). More
+generally any target that is not a non-increasing ladder in code length is unreachable. By contrast the
+codec's DESIGNED 2^(-l) law IS reachable: it is the full-span q above (the K-1 seed-codeword corollary
+of T4 supplies it for the canonical patterns, and is not the novel content here). So the skewed regime
+trades the balanced "flat or nothing" dichotomy for a controllable ladder whose extreme point is the
+designed Kraft distribution itself.
+
+Computational confirmation. The witness, the flag formula, the non-increasing ladder, the full-span
+punchline, and the uniform-unreachable corollary are checked exactly (dyadic rationals over |W|) in
+`tests/v3/test_skewed_realizability.cpp` (tag `[skewed][realizability]`), which enumerates W with
+`gf2_span`, computes q(v) by decoding through the real `maph::prefix_codec`, and compares against the
+formula computed via `gf2_rank` (using dim(W intersect C) = dim W + dim C - dim(W + C)). The companion
+`analysis/skewed_realizability.py` enumerates EVERY GF(2) subspace for M = 4 and M = 6 (subspace counts
+matched against the Galois numbers 67 and 2825), confirms graded-exists, balanced-stays-sharp, the
+formula for all W, and the realizability of the designed target versus the unreachability of uniform.
 
 ### Summary of T4
 
@@ -661,9 +733,14 @@ hide subtlety, and we decline to overclaim it.)
 - The threshold is SHARP. Below it (rank pi|_W < log2 K) the K' hit classes are each over-weighted by
   the factor K/K' > 1 and the K - K' missed classes are exactly zero; there is no intermediate regime.
   The transition is a step in the integer rank pi|_W.
-- The skewed (variable-length) codec lacks a single homophone subspace; the abstract full-control
-  condition is "W meets each class in proportion to its size," and a complete characterization
-  (including whether sharpness survives) is deferred as open.
+- The skewed (variable-length) codec lacks a single homophone subspace, so the balanced two-valued
+  dichotomy fails. T4b resolves this case: the classes are cosets of the nested within-class flag
+  C_M subset ... subset C_1, the mass is q(v) = h_v * 2^(dim(W intersect C_{l_v}) - dim W), and because
+  the flag is nested the realizable masses are a NON-INCREASING LADDER in code length. The skewed
+  regime is therefore GRADED, not sharp (explicit witness: the skew {1,2,3,3} codec on M = 4 with W =
+  the stored-codeword span gives q = (1/2, 1/4, 1/8, 1/8), three distinct positive masses). Full-span
+  control gives q(v) = 2^(-l_v), the codec's designed Kraft law; a uniform target is unreachable
+  (closest TV = 1/4 for that codec).
 
 ## T5: the real-incidence deviation
 
@@ -1445,7 +1522,14 @@ or external: it is absent from the random-oracle treatments (Tier A, where there
 is no span to be transversal to, the output is always a fresh hash), and absent
 from the retrieval literature (Tier B, which does not study the non-member law at
 all). The subspace-meets-coset lemma and the resulting K' = |pi(W)| step function
-are the technical core, and the empirical cliff in E1 is its measured face.
+are the technical core, and the empirical cliff in E1 is its measured face. T4b
+extends the same structural picture to SKEWED codecs: the within-class subspaces
+form a flag, so the per-class mass is graded rather than two-valued, the realizable
+mass vectors are a non-increasing ladder in code length, full-span control realizes
+the codec's designed 2^(-l) Kraft law, and off-ladder targets (e.g. uniform over a
+skewed codec) are provably unreachable. The flag-and-ladder characterization is as
+novel as the threshold it generalizes, and is the part of the result that earlier
+drafts had explicitly deferred as open.
 
 ### Differentiation from adjacent work (explicit)
 
@@ -1507,9 +1591,14 @@ is NOVEL, and what is OUT OF SCOPE) is recoverable from this one file.
   T1 under the explicit M1 idealization (uniform-on-W gives the codec-controlled
   law), T3 (the law depends only on the value support and the codec, never the
   storage multiplicities), T4 (the sharp transversality threshold, full control iff
-  rank pi|_W = log2 K, with a step transition), and the idealized FreqDist theorem
-  (advantage exactly zero under M1). These carry proofs verified by the
-  computational checks tagged [gf2], [span], [threshold], and [contrastive].
+  rank pi|_W = log2 K, with a step transition), T4b (the SKEWED case: the
+  variable-length codec is GRADED, with mass q(v) = h_v * 2^(dim(W intersect
+  C_{l_v}) - dim W) over the within-class flag, the realizable masses a
+  non-increasing ladder in code length, full-span control realizing the designed
+  2^(-l) law, and a uniform target provably unreachable), and the idealized FreqDist
+  theorem (advantage exactly zero under M1). These carry proofs verified by the
+  computational checks tagged [gf2], [span], [threshold], [skewed], and
+  [contrastive].
 
 - MEASURED: T5 (the real ribbon band deviates from the M1 idealization by
   delta = TV(law_real, law_M1), characterized empirically as small and
@@ -1518,11 +1607,12 @@ is NOVEL, and what is OUT OF SCOPE) is recoverable from this one file.
   bound Adv <= 2(delta(p0) + delta(p1)). T5 is a [characterize] result: an
   empirical characterization plus a labeled big-O, not a proven closed-form bound.
 
-- OUT OF SCOPE (declared open): a full characterization of the SKEWED
-  (variable-length) codec threshold (T4 proves only the balanced case; whether the
-  skewed transition is sharp or genuinely graded is left open), and a structural
-  closed-form bound on the T5 deviation delta (the redundancy conjecture is offered
-  as the pattern the data exhibit, not a theorem). The security treatment defends
+- OUT OF SCOPE (declared open): a structural closed-form bound on the T5 deviation
+  delta (the redundancy conjecture is offered as the pattern the data exhibit, not a
+  theorem), and the cogirth / robustness questions of the span structure. (The
+  SKEWED-codec characterization, formerly open here, is now RESOLVED as T4b above:
+  the skewed regime is graded, with a non-increasing-ladder realizable set; it is
+  listed under PROVEN.) The security treatment defends
   exactly one channel (the non-member value-frequency channel) against exactly one
   attack (single-instance frequency analysis), plus the reconciliation of the
   opposite-pulling multi-instance coincidence oracle; access-pattern, volume, and

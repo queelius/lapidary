@@ -3,6 +3,21 @@
 Standalone Python analyses for the codec-controlled retrieval work
 (towell2026codec). These are research scripts, not part of the C++ build.
 
+## skewed_realizability.py (theorem T4b)
+
+Exhaustively enumerates every GF(2) subspace of GF(2)^M (subspace counts checked
+against the Galois numbers 67 at M=4 and 2825 at M=6) and settles the open skewed
+case of T4: a variable-length prefix codec is GRADED (some W meets distinct hit
+classes in distinct positive proportions, e.g. the skew {1,2,3,3} codec with W =
+span of all four stored codewords gives q = (1/2, 1/4, 1/8, 1/8)), while balanced
+codecs stay SHARP. It verifies the flag formula q(v) = h_v * 2^(dim(W cap C_len)
+- dim W) against brute force for all W, the non-increasing-ladder consequence, the
+full-span punchline q(v) = 2^(-len(v)), and that a uniform target is unreachable
+(min-TV = 1/4 > 0) while the designed 2^(-len) law is reachable. The same facts
+are gated in `tests/v3/test_skewed_realizability.cpp` (tag `[skewed]`), which
+reuses the real `maph::prefix_codec`. Pure Python; run `python3
+analysis/skewed_realizability.py` (exits non-zero on any failure).
+
 ## coincidence_oracle.py (experiment E4)
 
 Studies the multi-instance "coincidence oracle" attacker from the cipher-maps
