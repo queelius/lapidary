@@ -192,11 +192,13 @@ Should a future builder variant fill free slots with nonzero patterns, or
 add a non-W constant to the right-hand sides, this step would fail and the
 reachable set could exceed W; the property is therefore a property of this
 builder, not of ribbon retrieval in the abstract. One builder variant does
-NOT break it: storing a uniform WITHIN-CLASS representative encode_random(v)
-in place of the canonical codeword (the randomized-encoding lemma after T4b,
-resolving Q#5). That variant changes the stored right-hand sides, hence the
-span W and the solution z, but only by adding directions inside ker(pi): it
-leaves pi(W), and so the entire non-member law, exactly invariant. It is the
+NOT break it: storing an independently drawn (per stored key, per occurrence)
+uniform within-class representative c'(x) = encode_random(v(x)) in place of the
+canonical codeword (the randomized-encoding lemma after T4b, resolving Q#5). That
+variant changes the stored right-hand sides per key independently, hence the span W
+and the solution z, but the per-key independent draws only add directions inside the
+within-class subspace: it leaves pi(W), and so the entire non-member law, exactly
+invariant (proven for balanced, computationally verified for skewed). It is the
 benign case (off-set-invisible, white-box-divergent), not the span-breaking
 one warned against here. The computational check
 in `tests/v3/test_prefix_codec.cpp` (tag `[span]`) verifies the inclusion
@@ -794,31 +796,45 @@ vector lying in ker(pi). So pi(aligned(v) XOR c) = pi(aligned(v)) for every draw
 see the within-class bits at all.
 
 LEMMA (randomized-encoding invariance plus divergence). Fix the key set S and the stored values v(x).
-Replace each stored canonical codeword c(x) = aligned(x) by a uniform within-class representative
-c'(x) = encode_random(v(x)) = aligned(x) XOR c_x with c_x in C_{l_{v(x)}} drawn uniformly. Let W = span{ c(x) }
-and W' = span{ c'(x) } be the two stored-pattern spans. Then:
+Replace each stored canonical codeword c(x) = aligned(x) by an INDEPENDENTLY drawn (per stored key,
+per occurrence) uniform within-class representative c'(x) = encode_random(v(x)) = aligned(x) XOR c_x
+with c_x in C_{l_{v(x)}} drawn uniformly and independently for each x. Let W = span{ c(x) } and
+W' = span{ c'(x) } be the two stored-pattern spans. Then:
 
-  (i)  pi(W') = pi(W) EXACTLY (the projection of the stored span onto the value quotient Q is invariant), and
-       hence the ENTIRE non-member output law is invariant: q'(v) = |class(v) intersect W'| / |W'| equals
-       q(v) = |class(v) intersect W| / |W| for every value v.
+  (i)  pi(W') = pi(W) EXACTLY (the projection of the stored span onto the value quotient Q is invariant),
+       and hence the ENTIRE non-member output law is invariant: q'(v) = |class(v) intersect W'| / |W'|
+       equals q(v) = |class(v) intersect W| / |W| for every value v. For the BALANCED codec (single
+       homophone subspace C = ker(pi)), this is PROVEN by the linear-algebra argument below. For SKEWED
+       codecs (per-value subspaces C_{l_v} forming a nested flag), invariance is COMPUTATIONALLY VERIFIED
+       (0/1300 mismatches including the M=4 skew {1,2,3,3} witness and M=6 codecs; see Computational
+       confirmation below); a flag-level algebraic proof is a natural follow-on, deferred as an open item.
 
   (ii) The ribbon solution matrix z' (the white-box snapshot) DIVERGES from z per build: it solves a
-       different right-hand side (c'(x) instead of c(x), and a fresh draw each build), so z' != z in general
-       even at a fixed ribbon seed.
+       different right-hand side (c'(x) instead of c(x), and a fresh independent per-key draw each build),
+       so z' != z in general even at a fixed ribbon seed.
 
 PROOF.
-(i) Each generator c'(x) = c(x) XOR c_x differs from c(x) by c_x in ker(pi), so pi(c'(x)) = pi(c(x)). The
-    projection pi is GF(2)-linear, so it carries spans to spans: pi(W') = span{ pi(c'(x)) } =
-    span{ pi(c(x)) } = pi(W). The non-member law depends on W only through pi(W): by T1/T2 the pre-decoding
-    output is uniform on the support W (M1 on the proven support R(z) = W), and by the subspace-meets-coset
-    lemma the mass q(v) = |class(v) intersect W| / |W| is a function of how W sits relative to the class
-    partition, which is exactly the data pi(W) records (the realizability formula
-    q(v) = h_v * 2^(dim(W intersect C_{l_v}) - dim W) is computed from W's incidence with the flag, and the
-    hit indicator h_v = [aligned(v) in W + C_{l_v}] together with the intersection dimensions
-    dim(W intersect C_{l_v}) are all determined by pi(W)). Since pi(W') = pi(W), every q'(v) = q(v).
-    The absolute span SIZE may differ (|W'| can exceed |W|: the within-class bits can raise dim W by adding
-    directions inside ker(pi)), but those added directions lie in the kernel and cancel in the normalized
-    mass, so each class mass is pinned.
+(i) BALANCED CODEC (single homophone subspace C = ker(pi), same for all values).
+    Each generator c'(x) = c(x) XOR c_x differs from c(x) by c_x in C = ker(pi), so pi(c'(x)) = pi(c(x)).
+    The projection pi is GF(2)-linear, so it carries spans to spans: pi(W') = span{ pi(c'(x)) } =
+    span{ pi(c(x)) } = pi(W). For the balanced codec the mass formula simplifies to
+    q(v) = h_v * 2^(-dim pi(W)) = h_v / |pi(W)|, which depends on W ONLY through pi(W) and is INDEPENDENT
+    of dim W itself. The hit indicator h_v = [pi(aligned(v)) in pi(W)] also depends only on pi(W). Each
+    within-class draw adds a vector in C = ker(pi), so pi(W') = pi(W) as shown, and hence every
+    q'(v) = q(v). The absolute span SIZE may differ (|W'| can exceed |W|: the per-key independent draws can
+    add directions inside ker(pi), which is precisely what can enlarge W, consistent with the observed
+    |W|: 8 -> 16 on the skew witness). In the balanced case, those added directions lie in C = ker(pi) and
+    cancel in the normalized mass, so each class mass is pinned.
+    SKEWED CODEC (per-value subspaces C_{l_v} forming a nested flag, no single ker(pi)).
+    The single-pi argument above does not apply directly: the within-class subspaces differ per value, and
+    the absolute intersection dimension dim(W intersect C_{l_v}) is not individually conserved under
+    per-class moves (it can shift, as the {1,2,3,3} witness shows with dim W moving 3 -> 4). Only the
+    DIFFERENCE dim(W intersect C_{l_v}) - dim W is conserved, which suffices to pin q(v). A complete
+    flag-level algebraic proof (showing both the hit indicator h_v and the difference
+    dim(W intersect C_{l_{v'}}) - dim W are preserved under per-class moves, using the flag nesting
+    C_{l_{v(x)}} subset C_{l_{v'}} iff l_{v(x)} >= l_{v'}) is a natural extension, deferred as a follow-on
+    analogous to the cogirth-of-graded extension. Invariance for the skewed case is COMPUTATIONALLY
+    VERIFIED: see Computational confirmation below.
 (ii) The ribbon build solves a_x^T z = c'(x) for all x in S (versus a_x^T z = c(x) for the canonical build);
     a different right-hand side yields a different solved z by back-substitution, and a fresh within-class
     draw per build re-randomizes it again. There is no contradiction with (i): (i) is a statement about
@@ -830,10 +846,11 @@ Two consequences.
   (C1) Off-set statistical invisibility. By (i) the entire non-member value-frequency channel q(.) is
        UNCHANGED by within-class randomization: there is no off-set distribution gap to detect, and an
        attacker who can only sample non-member outputs sees identically distributed streams from a canonical
-       and a randomized build. This is exact, not asymptotic.
+       and a randomized build. For the balanced codec this is PROVEN (algebraic argument above); for skewed
+       codecs it is COMPUTATIONALLY VERIFIED. In both cases the result is exact, not asymptotic.
 
   (C2) White-box snapshot entropy at zero per-query cost. By (ii) two builds of the SAME data (same S, same
-       values) produce DIFFERENT solution matrices z. Within-class randomization therefore maximizes the
+       values) produce DIFFERENT solution matrices z. Within-class randomization therefore INCREASES the
        entropy of the white-box snapshot (the serialized solution): an adversary who reads the static
        structure off disk cannot distinguish two randomized builds of the same data from two builds of
        DIFFERENT data any better than the off-set law already allows, and the canonical zero-bit pattern (a
@@ -1962,13 +1979,16 @@ is NOVEL, and what is OUT OF SCOPE) is recoverable from this one file.
   codec control collapses, the collapse lands on the T4 step TV = 0.5, and
   d* >= (K/2) m_min, so control survives at least (K/2) m_min erasures: this
   converts T5's open m_min redundancy conjecture into a theorem, for the balanced
-  codec), the randomized-encoding invariance lemma (storing a uniform within-class
-  representative encode_random(v) in place of the canonical codeword leaves pi(W),
-  and hence the entire non-member law q(.), EXACTLY invariant while diverging the
-  white-box solution snapshot z: off-set-invisible and white-box-divergent, which
-  resolves the deferred Q#5), and the idealized FreqDist theorem (advantage exactly
-  zero under M1). These carry proofs verified by the computational checks tagged
-  [gf2], [span], [threshold], [skewed], [randomized], [cogirth], and [contrastive].
+  codec), the randomized-encoding invariance lemma (storing an INDEPENDENTLY drawn
+  per-key, per-occurrence uniform within-class representative c'(x) = encode_random(v(x))
+  in place of the canonical codeword leaves pi(W), and hence the entire non-member law
+  q(.), EXACTLY invariant while diverging the white-box solution snapshot z:
+  off-set-invisible and white-box-divergent, which resolves the deferred Q#5; PROVEN for
+  the balanced codec by the linear-algebra argument in the lemma, COMPUTATIONALLY
+  VERIFIED for skewed codecs with a flag-level algebraic proof deferred as a follow-on),
+  and the idealized FreqDist theorem (advantage exactly zero under M1). These carry proofs
+  verified by the computational checks tagged [gf2], [span], [threshold], [skewed],
+  [randomized], [cogirth], and [contrastive].
 
 - MEASURED: T5 (the real ribbon band deviates from the M1 idealization by
   delta = TV(law_real, law_M1), characterized empirically as small and
