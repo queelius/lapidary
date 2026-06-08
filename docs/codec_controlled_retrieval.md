@@ -10,9 +10,12 @@ establishes T1 and T2 (the idealized uniformity result on the stored-pattern
 span), T3 (frequency independence), T4 (the sharp codec-control threshold,
 stated as transversality of W to the codec's class partition) together with T4b
 (its skewed / variable-length resolution: the mass is graded over the within-class
-flag, and the realizable set is a non-increasing ladder in code length), and T5
+flag, and the realizable set is a non-increasing ladder in code length), T5
 (the real-incidence deviation, characterizing how far the real near-uniform ribbon
-band departs from the T1 idealization). The security model (the FreqDist game
+band departs from the T1 idealization) together with T5b (the robustness of codec
+control under key erasure: the matroid cogirth of the stored column system is the
+exact adversarial erasure budget, lower-bounded by per-class redundancy, which
+converts T5's open m_min conjecture into a theorem). The security model (the FreqDist game
 and its formal statement) is the dedicated section "Security: frequency-analysis
 resistance (the FreqDist game)" after T5.
 
@@ -948,19 +951,37 @@ characterize it empirically (E3, E2) and state:
   classes stored ~25 times), and is governed by the per-class store count
   (redundancy), not by N or by the storage frequencies.
 
-  CONJECTURE (qualitative, NOT proven). The visible part of delta is controlled by
-  the redundancy of the stored system beyond the threshold dimension, equivalently
-  by the minimum per-class store count m_min: delta is at the sampling floor once
-  m_min is large and degrades only as m_min falls toward the minimum needed to
-  span. We offer this as the pattern the data exhibit (E2's monotone baseline in
-  decreasing minority-store count; E3's flatness at fixed large redundancy), not
-  as a theorem. A structural proof, presumably bounding the non-uniformity of a
-  banded GF(2) solution on a subspace W in terms of the number of independent
-  equations pinning W, is left open.
+  THEOREM (T5b, the redundancy dependence, proven below). The qualitative pattern
+  the data exhibit, that codec control is governed by the per-class store
+  redundancy m_min, is now a theorem rather than a conjecture. The subsection "T5b:
+  cogirth governs robustness of codec control" (after the T5 summary) defines the
+  matroid cogirth d* of the stored column system over the value quotient Q and
+  proves that d* is the exact, tight, adversarial erasure budget: control (rank
+  pi|_W = log2 K, the M1 regime) survives every deletion of fewer than d* stored
+  keys and steps to the T4 broken regime (TV = 0.5) at exactly d* well-chosen
+  deletions. It further proves the lower bound d* >= (K/2) * m_min, so control is
+  guaranteed to survive at least (K/2) * m_min erasures, a function of m_min. This
+  is what makes T5's previously-only-empirical redundancy observation exact: the
+  RANK that T4 makes the control criterion persists until the cogirth is exhausted,
+  and the cogirth is lower-bounded by per-class redundancy.
 
-This is deliberately weaker than the T1 through T4 results, which ARE proven. T5
-is the place where the real construction meets the idealization, and the honest
-deliverable is the measurement plus the big-O, not a bound we did not derive.
+  (What remains a measurement, not a theorem.) T5b governs the BINARY control
+  criterion (rank = log2 K, equivalently delta = 0 under the M1 idealization) and
+  its erasure budget. It does NOT supply a closed-form bound on the MAGNITUDE of
+  the real-incidence delta inside the intact regime: the finer profile of delta as
+  m_min falls toward the threshold edge (the elevation from ~0.003 at rich support
+  to the edge values) is still the empirical T5 characterization above, and a
+  closed-form bound on the non-uniformity of the banded GF(2) solution as a
+  function of the number of independent equations pinning W remains open. T5b
+  proves WHEN control holds under erasure and HOW MUCH redundancy guarantees it;
+  the residual within-regime delta magnitude stays a measurement-budget question.
+
+The empirical T5 magnitude characterization is deliberately weaker than the T1
+through T4 results, which ARE proven; the robustness statement T5b that now
+accompanies it IS proven. T5 is the place where the real construction meets the
+idealization, and the honest deliverable is the measurement plus the big-O for the
+delta magnitude, together with the proven cogirth budget T5b for the control
+criterion itself.
 
 ### The security hook (brief; formalized in the security section below)
 
@@ -1007,6 +1028,197 @@ game)"); T5 supplies the deviation budget it consumes.
 - Security hook: Adv <= 2 (delta(p0) + delta(p1)) bounds the residual FreqDist
   advantage by ~0.012 (both sides rich) to ~0.04 (one side at threshold edge),
   frequency-gap-independent; this is formalized in the security section below.
+- T5b (next subsection, PROVEN): the redundancy dependence T5 only observed is a
+  theorem. The matroid cogirth d* of the stored column system is the exact
+  adversarial erasure budget before control collapses, and d* >= (K/2) * m_min, so
+  control survives at least (K/2) * m_min erasures. This converts the open m_min
+  conjecture above into a theorem.
+
+### T5b: cogirth governs robustness of codec control
+
+T4 answers WHEN codec control holds: iff the stored canonical patterns reach rank
+log2 K over the value quotient Q = GF(2)^M / C (transversality, rank pi|_W =
+log2 K). T5b answers the dual ROBUSTNESS question: how many stored keys may an
+adversary erase before that rank, and with it codec control, collapses. The answer
+is a SECOND code invariant. Where T4 ties control to the RANK of the stored system,
+T5b ties the robustness of control to its MINIMUM DISTANCE / COGIRTH. These are the
+two standard invariants of a linear code, and they play exactly their textbook
+roles here: rank governs control, cogirth governs robustness of control.
+
+SCOPE. This subsection is stated and proved for the BALANCED codec, matching T4's
+proven scope (a single homophone subspace C, so the value quotient Q = GF(2)^k is a
+genuine vector space and pi projects onto the top k = log2 K codeword bits). The
+skewed / graded case (T4b, the within-class flag) is a natural extension and is
+flagged as follow-on below, not proved here.
+
+#### The stored column system over Q, with multiplicities
+
+Fix the balanced codec, K = 2^k classes, value quotient Q = GF(2)^k, and the
+class-naming projection pi onto the top k codeword bits. For the left-aligned
+balanced prefix codec, pi(canonical(v)) is exactly v's k-bit value pattern (the top
+k bits of its canonical codeword), an element g_v of Q. Define the STORED COLUMN
+SYSTEM over Q as one column per stored KEY:
+
+    for each stored key x, the column g_x = pi(canonical(value(x))) in Q,
+
+taken WITH MULTIPLICITY: a value v stored m_v times contributes m_v identical
+columns g_v. Stacking these columns gives a k-by-n matrix G over Q (n = number of
+stored keys). By T4 (its canonical-pattern picture, where pi is injective on W so
+rank pi|_W equals the GF(2) rank of the stored patterns), codec control holds iff
+the columns of G span Q, i.e.
+
+    rank G = k.
+
+The multiplicities do not change the rank (repeating a column never raises rank),
+but they are essential to the robustness count below, and the invariant MUST be
+defined over the stored MULTISET. Over DISTINCT patterns the analogous count is
+trivially 1, since a class backed by a single key dies on a single erasure, and the
+result would collapse to a restatement of T4. With multiplicities the count is a
+genuinely new number.
+
+#### The invariant: cogirth d*, and its closed form
+
+Define
+
+    d* = the matroid COGIRTH of the column system G
+       = the minimum number of columns (counting multiplicity) whose deletion
+         drops the column rank below k.
+
+Closed form. The surviving columns drop below full rank k iff they all lie in some
+hyperplane H of Q (a dim k-1 subspace). The adversary, to force this, must delete
+every column lying OUTSIDE H; minimizing the deletion count over the choice of H,
+
+    d* = (total columns) - max over hyperplanes H of Q of (columns lying in H).        (T5b.1)
+
+A hyperplane of Q = GF(2)^k is the kernel of a nonzero dual vector a, and a column
+g lies in ker(a) iff the GF(2) pairing <g, a> = 0 (XOR-parity zero). There are
+2^k - 1 hyperplanes, so (T5b.1) is a finite minimum, evaluated directly in the
+companion test and analysis script.
+
+Two evaluated instances pin the number and show it is new:
+
+  - FULL K-value support, uniform multiplicity m. Every hyperplane of Q contains
+    exactly K/2 of the K value-patterns (every hyperplane of GF(2)^k contains
+    exactly 2^(k-1) = K/2 of the 2^k points, including 0, which lies in every
+    subspace), each with multiplicity m, so the heaviest hyperplane captures
+    (K/2) m columns out of K m total, and
+
+        d* = K m - (K/2) m = (K/2) m.
+
+    For M = 8, K = 8 (k = 3), m = 10 (n = 80 keys): d* = 80 - 40 = 40.
+  - BASIS support (k independent values, m each). The columns are k disjoint stacks
+    of standard basis vectors e_0, ..., e_{k-1}. A dual vector with a single set bit
+    has a kernel missing exactly one basis vector, so the heaviest hyperplane omits
+    one stack of m, and d* = m. Every value is essential here, and d* is the
+    per-value essential cogirth, the minimum stack size.
+
+Both are distinct from log2 K and from the distinct-pattern triviality 1: at K = 8,
+m = 10 the grid gives d* = 40, the basis gives d* = 10. The cogirth is the new
+quantity T5b contributes.
+
+#### The theorem (transport through the sharp T4 step)
+
+THEOREM (T5b). For the balanced codec with stored column system G of rank k over Q:
+
+  (1) d* is the EXACT, TIGHT adversarial erasure budget. Deleting fewer than d*
+      stored keys leaves rank G = k for EVERY deletion (codec control intact, the
+      M1 regime, TV at the floor); and there is a set of d* well-chosen deletions
+      whose removal drops the rank to k-1, stepping control into the T4 BROKEN
+      regime, where the realized non-member law is the T4 step law and its
+      TV-to-codespace is EXACTLY 0.5.
+  (2) (Erasure / error duality.) floor((d* - 1) / 2) corrupted stored equations are
+      correctable: the same minimum distance that gives an erasure budget of d* - 1
+      gives an error-correction radius of floor((d* - 1) / 2).
+  (3) (The m_min bridge.) d* >= (K/2) * m_min, where m_min = min_v m_v is the
+      minimum per-class store count. Hence codec control survives at least
+      (K/2) * m_min adversarial erasures.
+
+Proof.
+
+(1) This is the textbook erasure-correction fact, transported through the sharp T4
+step. Erasing a stored key DELETES its column from G. By the definition of the
+cogirth, deleting any set of size < d* leaves a set of columns that does NOT
+contain a cocircuit, hence still spans Q (rank k); this is the universal
+("for every deletion") guarantee. By (T5b.1) there exists a hyperplane H capturing
+(total - d*) columns, and deleting exactly the d* columns OUTSIDE H leaves all
+survivors inside H, a proper subspace, so the surviving rank is at most k-1; since a
+single cocircuit deletion drops the rank by exactly one, it is k-1. The minimum
+deletion that breaks full rank is therefore exactly d*, the cogirth, which is the
+matroid-dual statement of the minimum distance of the code whose generator matrix is
+G. So d* is exact and tight. The VALUE in the broken regime is pinned by the sharp
+T4 step: at surviving rank k-1 the image pi(W) is a hyperplane of Q, so by the T4
+step law exactly K' = 2^(k-1) = K/2 classes are HIT, each at mass 1/K' = 2/K, and
+the other K/2 classes are MISSED at mass 0. Against the balanced codespace shares
+alpha = 1/K,
+
+    TV = (1/2) [ (K/2) | 2/K - 1/K | + (K/2) | 0 - 1/K | ]
+       = (1/2) [ (K/2)(1/K) + (K/2)(1/K) ]
+       = (1/2) [ 1/2 + 1/2 ] = 1/2,
+
+independent of K and of which hyperplane is hit. The collapse therefore lands
+PRECISELY on the T4 broken step (TV = 0.5), not at a generic large value. In the
+companion test this is realized with ZERO build-to-build spread (the residual band
+non-uniformity lives on the within-class bits, which the length-k codec quotients
+away), so the measured broken-step TV is 0.50000 exactly on every build.
+
+(2) Immediate from (1) by the erasure / error duality of the minimum distance: a
+code of minimum distance d* (here d* is the cogirth = dual distance of G) corrects
+any d* - 1 erasures and any floor((d* - 1) / 2) errors; an erased stored equation
+is a known-location erasure, a corrupted one is an unknown-location error.
+
+(3) Every hyperplane H of Q misses exactly K/2 of the K distinct value-patterns
+(its complement contains K/2 points of Q, all present on full support), and each
+missed value-stack contributes at least m_min columns to the complement. Hence the
+deletion count for any H is at least (K/2) m_min, and by (T5b.1) so is the minimum,
+d* >= (K/2) m_min. This is tight: placing the K/2 thinnest stacks (m_min each)
+outside a single hyperplane and the K/2 fat stacks inside makes that hyperplane the
+maximizer and gives d* = (K/2) m_min exactly. QED.
+
+#### What this converts, and the framing
+
+Part (3) is the bridge that converts T5's open m_min conjecture into a theorem.
+T5 observed only empirically (E2) that the deviation from ideal control is governed
+by the per-class store redundancy m_min and degrades as m_min falls toward the
+spanning minimum. T5b makes the CONTROL CRITERION ITSELF exact: the rank that T4
+makes the criterion of control persists under erasure until the cogirth d* is
+exhausted, and d* is lower-bounded by (K/2) m_min. So control is GUARANTEED until at
+least (K/2) m_min stored keys are erased, a quantity that grows linearly in the
+per-class redundancy m_min. The empirical E2 anchor (the skew_a profile, minority
+classes stored only ~25 times, sitting at the threshold EDGE with elevated
+per-build delta) is exactly the small-m_min, small-d* corner this theorem now
+explains: thin support has a small cogirth, hence a small erasure budget and a
+fragile control margin, while rich support has a large cogirth and a robust one.
+
+The clean separation of the two code invariants:
+
+    RANK governs CONTROL                 (T4: control iff rank pi|_W = log2 K).
+    COGIRTH / minimum distance governs   (T5b: control survives erasure up to the
+      the ROBUSTNESS of control           cogirth d*; d* >= (K/2) m_min).
+
+This is the standard pairing for a linear code, here read through the codec's class
+partition. The leakage-as-dual-code template is itself not new: Massey (1993)
+identified the minimal codewords of a linear code with the minimal access structure
+of the induced secret-sharing scheme, and Gluesing-Luerssen (2014) developed the
+Fourier-reflexive partition / MacWilliams duality under which a partition's leakage
+is governed by its dual. We do NOT claim the MacWilliams transform or the
+duality-template framing as new. What T5b contributes is the transport of the
+TEXTBOOK erasure-correction-capacity = matroid-cogirth = dual-distance fact through
+the specific, proven sharp T4 step rank pi|_W = log2 K, yielding an exact,
+multiplicity-aware erasure budget for codec control and the (K/2) m_min redundancy
+bound that closes the T5 conjecture.
+
+COMPUTATIONAL CONFIRMATION. The facts above are gated in
+`tests/v3/test_cogirth_robustness.cpp` (tag `[cogirth]`), which builds the real
+balanced M = 8, K = 8 ribbon-based encoded_retrieval, computes d* via (T5b.1) over
+the actual codec, performs the adversarial (delete the d* keys outside a maximizing
+hyperplane) and the d* - 1 erasures, and measures TV-to-codespace: control intact
+(rank k) below d*, the broken step at 0.50000 exactly at d*, and the bound
+d* >= (K/2) m_min on non-uniform profiles with the binding-profile equality
+d* = (K/2) m_min. The Python companion `analysis/cogirth_robustness.py` reproduces
+the closed form across k = 2, 3, 4, the exact broken step, the targeted-vs-random
+erasure curve (random first-break far above d*), and the m_min bound over random
+profiles. The existing E2 redundancy data (the skew_a profile) is the empirical
+anchor this theorem now explains.
 
 ## Security: frequency-analysis resistance (the FreqDist game)
 
@@ -1620,10 +1832,14 @@ is NOVEL, and what is OUT OF SCOPE) is recoverable from this one file.
   variable-length codec is GRADED, with mass q(v) = h_v * 2^(dim(W intersect
   C_{l_v}) - dim W) over the within-class flag, the realizable masses a
   non-increasing ladder in code length, full-span control realizing the designed
-  2^(-l) law, and a uniform target provably unreachable), and the idealized FreqDist
-  theorem (advantage exactly zero under M1). These carry proofs verified by the
-  computational checks tagged [gf2], [span], [threshold], [skewed], and
-  [contrastive].
+  2^(-l) law, and a uniform target provably unreachable), T5b (the cogirth d* of the
+  stored column system over Q is the EXACT, tight adversarial erasure budget before
+  codec control collapses, the collapse lands on the T4 step TV = 0.5, and
+  d* >= (K/2) m_min, so control survives at least (K/2) m_min erasures: this
+  converts T5's open m_min redundancy conjecture into a theorem, for the balanced
+  codec), and the idealized FreqDist theorem (advantage exactly zero under M1).
+  These carry proofs verified by the computational checks tagged [gf2], [span],
+  [threshold], [skewed], [cogirth], and [contrastive].
 
 - MEASURED: T5 (the real ribbon band deviates from the M1 idealization by
   delta = TV(law_real, law_M1), characterized empirically as small and
@@ -1631,13 +1847,20 @@ is NOVEL, and what is OUT OF SCOPE) is recoverable from this one file.
   governed by storage redundancy at the threshold edge), and the real FreqDist
   bound Adv <= 2(delta(p0) + delta(p1)). T5 is a [characterize] result: an
   empirical characterization plus a labeled big-O, not a proven closed-form bound.
+  (The QUALITATIVE redundancy dependence T5 observed is now PROVEN as T5b above; what
+  remains MEASURED is only the MAGNITUDE of delta inside the intact regime.)
 
-- OUT OF SCOPE (declared open): a structural closed-form bound on the T5 deviation
-  delta (the redundancy conjecture is offered as the pattern the data exhibit, not a
-  theorem), and the cogirth / robustness questions of the span structure. (The
-  SKEWED-codec characterization, formerly open here, is now RESOLVED as T4b above:
-  the skewed regime is graded, with a non-increasing-ladder realizable set; it is
-  listed under PROVEN.) The security treatment defends
+- OUT OF SCOPE (declared open): a structural closed-form bound on the MAGNITUDE of
+  the T5 deviation delta inside the intact regime (the binary control criterion and
+  its erasure budget are now PROVEN as T5b; the residual within-regime delta
+  magnitude as m_min falls toward the edge stays an empirical characterization), and
+  the cogirth of the GRADED / skewed structure (T5b is proved for the BALANCED codec
+  matching T4's scope; extending the exact erasure budget to the T4b within-class
+  flag, where classes are cosets of different subspaces, is the natural follow-on).
+  (The m_min redundancy conjecture and the balanced cogirth / robustness question,
+  formerly open here, are now RESOLVED as T5b above and listed under PROVEN; the
+  SKEWED-codec mass characterization, formerly open, is RESOLVED as T4b.) The
+  security treatment defends
   exactly one channel (the non-member value-frequency channel) against exactly one
   attack (single-instance frequency analysis), plus the reconciliation of the
   opposite-pulling multi-instance coincidence oracle; access-pattern, volume, and

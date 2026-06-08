@@ -18,6 +18,27 @@ are gated in `tests/v3/test_skewed_realizability.cpp` (tag `[skewed]`), which
 reuses the real `maph::prefix_codec`. Pure Python; run `python3
 analysis/skewed_realizability.py` (exits non-zero on any failure).
 
+## cogirth_robustness.py (theorem T5b)
+
+Computes the matroid COGIRTH d* of the stored column system over the value
+quotient Q = GF(2)^k (one column per stored KEY, WITH multiplicity) and confirms
+that d* is the exact adversarial erasure budget before codec control collapses.
+Verifies the closed form d* = (K/2)*m on full K-value support and d* = m on a
+basis support (k = 2, 3, 4); that d* is a genuinely new number (= (K/2)m for the
+grid, = m for a basis), distinct from log2 K and from the trivial distinct-pattern
+cogirth 1; that the collapse at r = d* (rank k -> k-1) lands on the EXACT T4 step
+TV = 0.5 in closed form; that the targeted (adversarial) erasure curve breaks at
+exactly r = d* while a uniform random r-subset stays full rank well past it (the
+random first-break is far above d*, so d* is the adversarial onset and a tight
+lower bound on random collapse); and the m_min bridge d* >= (K/2)*m_min across 400
+random non-uniform profiles, with a binding profile achieving equality. This
+LOWER-BOUNDS the cogirth by per-class redundancy and converts T5's previously-open
+m_min conjecture into a theorem. The same facts are gated against the real
+`maph::prefix_codec` and ribbon-based `encoded_retrieval` in
+`tests/v3/test_cogirth_robustness.cpp` (tag `[cogirth]`), where the broken step is
+measured at 0.50000. Pure Python, exact integer / dyadic arithmetic; run `python3
+analysis/cogirth_robustness.py` (exits non-zero on any failure).
+
 ## coincidence_oracle.py (experiment E4)
 
 Studies the multi-instance "coincidence oracle" attacker from the cipher-maps

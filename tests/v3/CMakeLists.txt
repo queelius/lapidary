@@ -52,6 +52,7 @@ set(MAPH_TEST_SOURCES
     test_bloomier.cpp
     test_prefix_codec.cpp
     test_skewed_realizability.cpp
+    test_cogirth_robustness.cpp
     test_gf2.cpp
 )
 
