@@ -10,7 +10,9 @@ establishes T1 and T2 (the idealized uniformity result on the stored-pattern
 span), T3 (frequency independence), T4 (the sharp codec-control threshold,
 stated as transversality of W to the codec's class partition) together with T4b
 (its skewed / variable-length resolution: the mass is graded over the within-class
-flag, and the realizable set is a non-increasing ladder in code length), T5
+flag) and T4c (the complete characterization of the realizable set: the constructive
+subspace-chain form, with the mass-over-codespace-share and ladder conditions
+necessary, and sufficient only for thin codecs), T5
 (the real-incidence deviation, characterizing how far the real near-uniform ribbon
 band departs from the T1 idealization) together with T5b (the robustness of codec
 control under key erasure: the matroid cogirth of the stored column system is the
@@ -761,6 +763,65 @@ formula computed via `gf2_rank` (using dim(W intersect C) = dim W + dim C - dim(
 matched against the Galois numbers 67 and 2825), confirms graded-exists, balanced-stays-sharp, the
 formula for all W, and the realizability of the designed target versus the unreachability of uniform.
 
+### T4c: the realizable set, completely characterized
+
+T4b gives the per-W mass formula and the necessary non-increasing ladder, but leaves the realizable SET
+itself open: which mass vectors q arise as q(W) for SOME subspace W? The ladder is necessary, not
+sufficient (the uniform vector obeys it yet is unreachable). T4c characterizes the realizable set
+completely.
+
+CONSTRUCTIVE CHARACTERIZATION (complete). Let l_max be the longest code length and, for l <= l_max, let
+tau_{l' -> l} drop the bottom l' - l bits. A mass vector q is realizable iff there is a SUBSPACE U of
+GF(2)^{l_max} with
+
+    q(v) = [ c_v in U_{l_v} ] * 2^(- dim U_{l_v}),     U_l := tau_{l_max -> l}(U),
+
+where c_v is v's top-l_v-bit codeword. The U_l are the truncation-compatible chain of per-length
+projections, and the realizable set is exactly the image of this map over subspaces U.
+
+Proof. Forward: given W set U = pi_{l_max}(W); then U_l = pi_l(W) (the projections factor through
+truncation, pi_l = tau_{l_max -> l} composed with pi_{l_max}) and q(v) = h_v 2^(-rank pi_{l_v}(W)) is the
+displayed formula (the bridge identity, later T5c.0). Backward: given U, lift it to
+W = { (u, 0^{M - l_max}) : u in U } (U in the top l_max bits, zeros below); then pi_l(W) =
+tau_{l_max -> l}(U) = U_l for every l, so q(W) is the displayed vector. QED.
+
+CLEAN NECESSARY CONDITIONS. Every realizable q satisfies, all read off the formula:
+
+  (a) q is a dyadic probability vector (the Kraft-tight codec partitions GF(2)^M, so sum_v q(v) = 1);
+  (b) q(v) in {0} union {2^(-r) : 0 <= r <= l_v} (its reduced denominator is a power of two at most
+      2^{l_v}, since dim U_{l_v} <= l_v);
+  (c) a value with the all-zero codeword is ALWAYS hit (0 lies in every subspace U_{l_v});
+  (d) MASS >= CODESPACE SHARE: q(v) > 0 implies q(v) >= 2^(-l_v) (because dim U_{l_v} <= l_v);
+  (e) the LADDER: l(u) <= l(v) and both hit implies q(u) >= q(v) (the U_l are nested truncations, so
+      dim U_l is non-decreasing in l); this also forces hit values of the SAME length to carry equal mass.
+
+The uniform diagnosis, sharpened. The earlier T4b dimension argument for uniform-unreachability is
+exactly condition (d) at the shortest value: the uniform vector fails because q(A) = 1/4 < 2^(-1) = 1/2,
+a violation of MASS >= SHARE, NOT of the ladder (uniform is a flat, hence non-increasing, ladder that the
+ladder criterion alone admits). Mass-share is the clean general form of the "q(A) in {1/2, 1}" constraint,
+applying to every value at once.
+
+SUFFICIENCY IS CODEC-DEPENDENT. For the skew {1,2,3,3} codec the clean conditions (a)-(e) are also
+SUFFICIENT: the realizable set is EXACTLY the eight vectors they admit (verified by enumerating all 67
+subspaces of GF(2)^4 against the clean candidates). For this codec the conditions are a complete LOCAL
+(per-value) description. But they are NOT sufficient in general. For the codec {2,2,3,3,3,3} (two
+length-2 and four length-3 codewords, Kraft-tight) the clean law q = (1/4, 1/4, 1/4, 1/4, 0, 0) (both
+length-2 values and TWO of the four length-3 values at 1/4, the other two missed) passes (a)-(e) yet no
+subspace realizes it. The two length-3 hits 100, 101 at mass 1/4 force pi_3(W) = span{100, 101} =
+{000, 001, 100, 101}, the unique 2-dim subspace containing both (and it excludes 110, 111, consistent with
+those being missed). But then the truncation compatibility pi_2(W) = tau_{3 -> 2}(pi_3(W)) gives pi_2(W) =
+{00, 10}, of dimension 1, so the length-2 codeword 01 is NOT in pi_2(W) and that value is MISSED, with mass
+0 rather than the required 1/4. The two length-2 hits at 1/4 demanded dim pi_2(W) = 2 (full), which the
+length-3 hit set forbids: the rungs clash under truncation. The
+obstruction is a HIT-GEOMETRY constraint of the subspace chain, not a per-value condition; the constructive
+characterization above is the complete answer, and the ladder/clean conditions are necessary but not, in
+general, sufficient.
+
+Computational confirmation. The realizable set, the clean necessary conditions, the sharpened uniform
+diagnosis, the {1,2,3,3} sufficiency (clean == realizable), and the {2,2,3,3,3,3} insufficiency witness
+are gated in `tests/v3/test_realizable_set.cpp` (tag `[realizable]`), which enumerates EVERY subspace of
+GF(2)^4, builds the realizable image, and compares it to the clean-candidate set for both codecs.
+
 ### Summary of T4
 
 - For a balanced linear codec (K classes, each a coset of the homophone subspace C, alpha = 1/K), the
@@ -777,11 +838,18 @@ formula for all W, and the realizability of the designed target versus the unrea
   C_M subset ... subset C_1, the mass is q(v) = h_v * 2^(dim(W intersect C_{l_v}) - dim W), and because
   the flag is nested every realizable mass vector satisfies a NON-INCREASING LADDER condition in code
   length (this is a necessary constraint, not a complete characterization: the uniform vector satisfies
-  the ladder condition yet is unreachable, as the dimension argument in T4b shows). The skewed regime is
+  the ladder condition yet is unreachable). The skewed regime is
   therefore GRADED, not sharp (explicit witness: the skew {1,2,3,3} codec on M = 4 with W =
   the stored-codeword span gives q = (1/2, 1/4, 1/8, 1/8), three distinct positive masses). Full-span
   control gives q(v) = 2^(-l_v), the codec's designed Kraft law (achieved by W = GF(2)^M); a uniform
-  target is unreachable by the dimension argument (closest TV = 1/4 for that codec).
+  target is unreachable.
+- T4c COMPLETES the realizable-set question: the realizable laws are exactly the image of the
+  subspace-chain map q(v) = [c_v in U_{l_v}] 2^(-dim U_{l_v}) (U_l the truncations of a subspace U).
+  The clean necessary conditions are a dyadic probability vector with q(v) >= the codespace share
+  2^(-l_v) when hit (MASS >= SHARE, the sharp form of the uniform obstruction: uniform fails because
+  q(A) = 1/4 < 1/2, not the ladder) plus the ladder. These are SUFFICIENT for {1,2,3,3} (a complete
+  local description, the eight realizable laws) but NOT in general: {2,2,3,3,3,3} has clean laws no
+  subspace realizes, due to a hit-geometry constraint, so the constructive form is the complete answer.
 
 ### Randomized encoding: balanced invariance, skewed saturation boundary (settles Q#5)
 
@@ -2260,10 +2328,10 @@ is NOVEL, and what is OUT OF SCOPE) is recoverable from this one file.
   m_min redundancy conjecture and the balanced cogirth / robustness question as T5b;
   the GRADED / skewed cogirth, formerly the natural follow-on, as T5c (a per-rung
   cogirth family along the within-class flag, with T5b its single-rung collapse); the
-  complete SKEWED-codec mass characterization as the realizable-set theorem (the T4b
-  ladder is necessary; the constructive subspace-chain form plus the mass >= share and
-  ladder conditions is the complete answer, and is NOT reducible to local per-class
-  conditions in general); and the randomized-encoding question Q#5 as the
+  complete SKEWED-codec mass characterization as T4c (the T4b ladder is necessary; the
+  constructive subspace-chain form is the complete answer, and the mass >= share and
+  ladder conditions, while necessary, are NOT reducible to a local per-class description
+  in general); and the randomized-encoding question Q#5 as the
   randomized-encoding lemma above, settled with a sharp boundary, balanced/saturated
   invariance with a skewed counterexample.) The security treatment defends
   exactly one channel (the non-member value-frequency channel) against exactly one

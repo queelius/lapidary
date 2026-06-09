@@ -56,6 +56,7 @@ set(MAPH_TEST_SOURCES
     test_cogirth_robustness.cpp
     test_cogirth_graded.cpp
     test_randomized_boundary.cpp
+    test_realizable_set.cpp
     test_gf2.cpp
 )
 
