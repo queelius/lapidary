@@ -55,6 +55,7 @@ set(MAPH_TEST_SOURCES
     test_randomized_encoding.cpp
     test_cogirth_robustness.cpp
     test_cogirth_graded.cpp
+    test_randomized_boundary.cpp
     test_gf2.cpp
 )
 
