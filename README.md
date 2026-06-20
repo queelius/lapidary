@@ -4,6 +4,8 @@
 
 Not a production library. For a production Python package using one of these algorithms (PHOBIC), see [phobic](https://github.com/queelius/phobic).
 
+> **Naming (rename in progress):** this project is being renamed to **lapidary** (the gem-cutter that shapes the constructions of the `bijou` program, which now homes it at `bijou/lapidary`). For now the GitHub remote (`queelius/maph`) and the C++ namespace and include path (`maph::`, `<maph/...>`) still read `maph`; those flip together later, after the codec paper ships. Treat `maph` and `lapidary` as the same project.
+
 ## Why
 
 Perfect hash function design is a tradeoff space: bits per key, query latency, construction cost, and false positive rate (when composed with membership verification). New algorithms appear every few years. This repo exists to prototype, compare, and evaluate them against a crystallized concept so the comparisons are apples to apples.
