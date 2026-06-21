@@ -94,7 +94,7 @@ By participating in this project, you agree to maintain a respectful and inclusi
 ### Example Code
 
 ```cpp
-namespace maph {
+namespace lapidary {
 
 template <typename StorageType>
 class ExampleClass {
@@ -120,7 +120,7 @@ private:
     size_t size_;
 };
 
-} // namespace maph
+} // namespace lapidary
 ```
 
 ## Testing Guidelines

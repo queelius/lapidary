@@ -5,7 +5,7 @@
 #---------------------------------------------------------------------------
 
 DOXYFILE_ENCODING      = UTF-8
-PROJECT_NAME           = "maph"
+PROJECT_NAME           = "lapidary"
 PROJECT_NUMBER         = "1.0.0"
 PROJECT_BRIEF          = "High-Performance Memory-Mapped Key-Value Database with O(1) Lookups"
 PROJECT_LOGO           = 

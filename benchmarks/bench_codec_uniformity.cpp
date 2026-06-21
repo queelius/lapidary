@@ -28,9 +28,9 @@
 
 #include "bench_harness.hpp"
 
-#include <maph/codecs/prefix_codec.hpp>
-#include <maph/retrieval/encoded_retrieval.hpp>
-#include <maph/retrieval/ribbon_retrieval.hpp>
+#include <lapidary/codecs/prefix_codec.hpp>
+#include <lapidary/retrieval/encoded_retrieval.hpp>
+#include <lapidary/retrieval/ribbon_retrieval.hpp>
 
 #include <array>
 #include <cmath>
@@ -42,8 +42,8 @@
 #include <string>
 #include <vector>
 
-using namespace maph;
-using namespace maph::bench;
+using namespace lapidary;
+using namespace lapidary::bench;
 
 namespace {
 

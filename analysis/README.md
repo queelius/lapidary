@@ -15,7 +15,7 @@ codecs stay SHARP. It verifies the flag formula q(v) = h_v * 2^(dim(W cap C_len)
 full-span punchline q(v) = 2^(-len(v)), and that a uniform target is unreachable
 (min-TV = 1/4 > 0) while the designed 2^(-len) law is reachable. The same facts
 are gated in `tests/v3/test_skewed_realizability.cpp` (tag `[skewed]`), which
-reuses the real `maph::prefix_codec`. Pure Python; run `python3
+reuses the real `lapidary::prefix_codec`. Pure Python; run `python3
 analysis/skewed_realizability.py` (exits non-zero on any failure).
 
 ## cogirth_robustness.py (theorem T5b)
@@ -34,7 +34,7 @@ lower bound on random collapse); and the m_min bridge d* >= (K/2)*m_min across 4
 random non-uniform profiles, with a binding profile achieving equality. This
 LOWER-BOUNDS the cogirth by per-class redundancy and converts T5's previously-open
 m_min conjecture into a theorem. The same facts are gated against the real
-`maph::prefix_codec` and ribbon-based `encoded_retrieval` in
+`lapidary::prefix_codec` and ribbon-based `encoded_retrieval` in
 `tests/v3/test_cogirth_robustness.cpp` (tag `[cogirth]`), where the broken step is
 measured at 0.50000. Pure Python, exact integer / dyadic arithmetic; run `python3
 analysis/cogirth_robustness.py` (exits non-zero on any failure).

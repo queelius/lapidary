@@ -45,7 +45,7 @@
 #include "bench_harness.hpp"
 #include "codec_experiment.hpp"
 
-#include <maph/codecs/prefix_codec.hpp>
+#include <lapidary/codecs/prefix_codec.hpp>
 
 #include <array>
 #include <cstdint>
@@ -56,8 +56,8 @@
 #include <utility>
 #include <vector>
 
-using namespace maph;
-using namespace maph::bench;
+using namespace lapidary;
+using namespace lapidary::bench;
 
 namespace {
 

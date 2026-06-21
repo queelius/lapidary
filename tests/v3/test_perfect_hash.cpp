@@ -4,18 +4,18 @@
  */
 
 #include <catch2/catch_test_macros.hpp>
-#include <maph/concepts/perfect_hash_function.hpp>
-#include <maph/algorithms/recsplit.hpp>
-#include <maph/algorithms/chd.hpp>
-#include <maph/algorithms/bbhash.hpp>
-#include <maph/algorithms/fch.hpp>
-#include <maph/algorithms/pthash.hpp>
-#include <maph/composition/perfect_filter.hpp>
+#include <lapidary/concepts/perfect_hash_function.hpp>
+#include <lapidary/algorithms/recsplit.hpp>
+#include <lapidary/algorithms/chd.hpp>
+#include <lapidary/algorithms/bbhash.hpp>
+#include <lapidary/algorithms/fch.hpp>
+#include <lapidary/algorithms/pthash.hpp>
+#include <lapidary/composition/perfect_filter.hpp>
 #include <random>
 #include <algorithm>
 #include <set>
 
-using namespace maph;
+using namespace lapidary;
 
 namespace {
 

@@ -5,8 +5,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <maph/algorithms/shock_hash.hpp>
-#include <maph/concepts/perfect_hash_function.hpp>
+#include <lapidary/algorithms/shock_hash.hpp>
+#include <lapidary/concepts/perfect_hash_function.hpp>
 
 #include <algorithm>
 #include <random>
@@ -14,7 +14,7 @@
 #include <unordered_set>
 #include <vector>
 
-using namespace maph;
+using namespace lapidary;
 
 namespace {
 

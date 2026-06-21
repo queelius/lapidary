@@ -20,11 +20,11 @@
 
 #include "bench_harness.hpp"
 
-#include <maph/algorithms/bbhash.hpp>
-#include <maph/algorithms/phobic.hpp>
-#include <maph/composition/partitioned.hpp>
-#include <maph/retrieval/phf_value_array.hpp>
-#include <maph/retrieval/ribbon_retrieval.hpp>
+#include <lapidary/algorithms/bbhash.hpp>
+#include <lapidary/algorithms/phobic.hpp>
+#include <lapidary/composition/partitioned.hpp>
+#include <lapidary/retrieval/phf_value_array.hpp>
+#include <lapidary/retrieval/ribbon_retrieval.hpp>
 
 #include <chrono>
 #include <cstdint>
@@ -35,8 +35,8 @@
 #include <string_view>
 #include <vector>
 
-using namespace maph;
-using namespace maph::bench;
+using namespace lapidary;
+using namespace lapidary::bench;
 
 namespace {
 

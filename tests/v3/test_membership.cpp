@@ -4,14 +4,14 @@
  */
 
 #include <catch2/catch_test_macros.hpp>
-#include <maph/filters/packed_fingerprint.hpp>
-#include <maph/detail/fingerprint_hash.hpp>
-#include <maph/algorithms/recsplit.hpp>
+#include <lapidary/filters/packed_fingerprint.hpp>
+#include <lapidary/detail/fingerprint_hash.hpp>
+#include <lapidary/algorithms/recsplit.hpp>
 #include <random>
 #include <algorithm>
 #include <cmath>
 
-using namespace maph;
+using namespace lapidary;
 
 namespace {
 

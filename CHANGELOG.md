@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Project renamed `maph` -> `lapidary`.** The directory now lives at `bijou/lapidary`; the C++ namespace is `lapidary::`, the include path is `<lapidary/...>` (header tree moved to `include/lapidary/`), the CMake target and project are `lapidary`, and the GitHub repository is `queelius/lapidary` (old `queelius/maph` URLs redirect). No API behavior changed; this is a pure rename. Pre-rename commits and the pinned paper artifact still reference `maph`.
+
 ## [3.2.0] - 2026-01-04
 
 ### Added

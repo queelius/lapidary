@@ -1,12 +1,12 @@
-# Test targets for maph.
+# Test targets for lapidary.
 #
 # Each header has its own test file. test_all aggregates them into a single
 # executable for fast full-suite runs and coverage collection.
 
 cmake_minimum_required(VERSION 3.16)
 
-if(NOT TARGET maph)
-    message(FATAL_ERROR "maph target not found. Include this from the parent project.")
+if(NOT TARGET lapidary)
+    message(FATAL_ERROR "lapidary target not found. Include this from the parent project.")
 endif()
 
 if(NOT TARGET Catch2::Catch2WithMain)
@@ -66,7 +66,7 @@ foreach(src ${MAPH_TEST_SOURCES})
     string(REPLACE "test_" "test_v3_" target ${name})  # test_v3_core
 
     add_executable(${target} ${src})
-    target_link_libraries(${target} PRIVATE maph Catch2::Catch2WithMain pthread)
+    target_link_libraries(${target} PRIVATE lapidary Catch2::Catch2WithMain pthread)
     target_compile_features(${target} PRIVATE cxx_std_23)
     target_compile_options(${target} PRIVATE
         -Wall -Wextra -Wpedantic -Wshadow -Wcast-align -Wnull-dereference -Wimplicit-fallthrough
@@ -87,7 +87,7 @@ endforeach()
 # Aggregated target: compile all test sources into one executable. Useful for
 # coverage, single-binary runs, and umbrella test discovery.
 add_executable(test_v3_all_in_one ${MAPH_TEST_SOURCES})
-target_link_libraries(test_v3_all_in_one PRIVATE maph Catch2::Catch2WithMain pthread)
+target_link_libraries(test_v3_all_in_one PRIVATE lapidary Catch2::Catch2WithMain pthread)
 target_compile_features(test_v3_all_in_one PRIVATE cxx_std_23)
 if(COVERAGE_FLAGS)
     target_compile_options(test_v3_all_in_one PRIVATE ${COVERAGE_FLAGS})
@@ -144,7 +144,7 @@ if(ENABLE_COVERAGE AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
             COMMAND ${LCOV_PATH} --list ${COVERAGE_INFO_FILE}
             DEPENDS test_v3_all_in_one
             WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
-            COMMENT "Generating maph coverage report in ${COVERAGE_HTML_DIR}"
+            COMMENT "Generating lapidary coverage report in ${COVERAGE_HTML_DIR}"
         )
     else()
         message(WARNING "Coverage tools not found. Install lcov and gcov for coverage analysis.")

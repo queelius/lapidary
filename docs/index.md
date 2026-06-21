@@ -52,7 +52,7 @@ maph is ideal for:
 #include <maph.hpp>
 
 // Create a store with 1M slots
-auto store = maph::Maph::create("mystore.maph", 1000000);
+auto store = lapidary::Maph::create("mystore.maph", 1000000);
 
 // Store JSON data
 store->set(R"({"user": "alice"})", R"({"score": 95, "level": 10})");
@@ -88,7 +88,7 @@ sudo make install
 
 ```cpp
 // C++ API
-auto store = maph::Maph::create("data.maph", 100000);
+auto store = lapidary::Maph::create("data.maph", 100000);
 store->set("key", "value");
 auto val = store->get("key");
 

@@ -4,13 +4,13 @@
  */
 
 #include <catch2/catch_test_macros.hpp>
-#include <maph/composition/partitioned.hpp>
-#include <maph/algorithms/phobic.hpp>
+#include <lapidary/composition/partitioned.hpp>
+#include <lapidary/algorithms/phobic.hpp>
 #include <random>
 #include <set>
 #include <algorithm>
 
-using namespace maph;
+using namespace lapidary;
 
 namespace {
 

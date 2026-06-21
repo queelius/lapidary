@@ -20,9 +20,9 @@
 
 #include "bench_harness.hpp"
 
-#include <maph/filters/binary_fuse_filter.hpp>
-#include <maph/filters/ribbon_filter.hpp>
-#include <maph/filters/xor_filter.hpp>
+#include <lapidary/filters/binary_fuse_filter.hpp>
+#include <lapidary/filters/ribbon_filter.hpp>
+#include <lapidary/filters/xor_filter.hpp>
 
 #include <chrono>
 #include <cstdlib>
@@ -31,8 +31,8 @@
 #include <string>
 #include <vector>
 
-using namespace maph;
-using namespace maph::bench;
+using namespace lapidary;
+using namespace lapidary::bench;
 
 namespace {
 
@@ -161,7 +161,7 @@ int main(int argc, char** argv) {
     const size_t total_queries = 1'000'000;
     const size_t num_unknowns = 100'000;  // for FPR estimation
 
-    std::cerr << "maph membership_oracle benchmark\n"
+    std::cerr << "lapidary membership_oracle benchmark\n"
               << "  key counts: ";
     for (auto kc : key_counts) std::cerr << kc << ' ';
     std::cerr << "\n  queries per measurement: " << total_queries << "\n"

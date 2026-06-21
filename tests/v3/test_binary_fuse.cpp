@@ -5,14 +5,14 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <maph/filters/binary_fuse_filter.hpp>
+#include <lapidary/filters/binary_fuse_filter.hpp>
 
 #include <algorithm>
 #include <random>
 #include <string>
 #include <vector>
 
-using namespace maph;
+using namespace lapidary;
 
 namespace {
 

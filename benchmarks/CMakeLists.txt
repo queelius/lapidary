@@ -1,4 +1,4 @@
-# Benchmark suite for maph.
+# Benchmark suite for lapidary.
 #
 # Each benchmark target exists to compare implementations along
 # concept-relevant axes (bits/key, query latency, build time, FPR).
@@ -9,7 +9,7 @@ CHECK_CXX_COMPILER_FLAG("-mavx2" COMPILER_SUPPORTS_AVX2)
 
 function(maph_add_benchmark name)
     add_executable(${name} ${name}.cpp)
-    target_link_libraries(${name} PRIVATE maph pthread)
+    target_link_libraries(${name} PRIVATE lapidary pthread)
     target_include_directories(${name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     target_compile_features(${name} PRIVATE cxx_std_23)
     target_compile_options(${name} PRIVATE -O3 -march=native)

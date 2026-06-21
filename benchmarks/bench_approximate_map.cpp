@@ -24,16 +24,16 @@
 
 #include "bench_harness.hpp"
 
-#include <maph/algorithms/bbhash.hpp>
-#include <maph/algorithms/phobic.hpp>
-#include <maph/algorithms/recsplit.hpp>
-#include <maph/composition/bloomier.hpp>
-#include <maph/composition/perfect_filter.hpp>
-#include <maph/filters/binary_fuse_filter.hpp>
-#include <maph/filters/ribbon_filter.hpp>
-#include <maph/filters/xor_filter.hpp>
-#include <maph/retrieval/phf_value_array.hpp>
-#include <maph/retrieval/ribbon_retrieval.hpp>
+#include <lapidary/algorithms/bbhash.hpp>
+#include <lapidary/algorithms/phobic.hpp>
+#include <lapidary/algorithms/recsplit.hpp>
+#include <lapidary/composition/bloomier.hpp>
+#include <lapidary/composition/perfect_filter.hpp>
+#include <lapidary/filters/binary_fuse_filter.hpp>
+#include <lapidary/filters/ribbon_filter.hpp>
+#include <lapidary/filters/xor_filter.hpp>
+#include <lapidary/retrieval/phf_value_array.hpp>
+#include <lapidary/retrieval/ribbon_retrieval.hpp>
 
 #include <chrono>
 #include <cstdlib>
@@ -41,8 +41,8 @@
 #include <string>
 #include <vector>
 
-using namespace maph;
-using namespace maph::bench;
+using namespace lapidary;
+using namespace lapidary::bench;
 
 namespace {
 
@@ -230,7 +230,7 @@ int main(int argc, char** argv) {
     const size_t total_queries = 1'000'000;
     const size_t num_unknowns = 100'000;
 
-    std::cerr << "maph approximate_map benchmark (perfect_filter)\n"
+    std::cerr << "lapidary approximate_map benchmark (perfect_filter)\n"
               << "  key counts: ";
     for (auto kc : key_counts) std::cerr << kc << ' ';
     std::cerr << "\n  queries per measurement: " << total_queries << "\n"

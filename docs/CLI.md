@@ -651,5 +651,5 @@ iostat -x 1 10 & maph bench data.maph
 
 - [User Guide](USER_GUIDE.md) - Comprehensive usage documentation
 - [Architecture](ARCHITECTURE.md) - Internal design and implementation
-- [API Reference](../include/maph.hpp) - C++ API documentation
+- [API Reference](../include/lapidary.hpp) - C++ API documentation
 - [REST API](../integrations/rest_api/API.md) - HTTP interface documentation

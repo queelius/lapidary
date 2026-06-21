@@ -10,12 +10,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <maph/algorithms/phobic.hpp>
-#include <maph/codecs/padded_codec.hpp>
-#include <maph/composition/padded_phf.hpp>
-#include <maph/concepts/perfect_hash_function.hpp>
-#include <maph/retrieval/encoded_retrieval.hpp>
-#include <maph/retrieval/phf_value_array.hpp>
+#include <lapidary/algorithms/phobic.hpp>
+#include <lapidary/codecs/padded_codec.hpp>
+#include <lapidary/composition/padded_phf.hpp>
+#include <lapidary/concepts/perfect_hash_function.hpp>
+#include <lapidary/retrieval/encoded_retrieval.hpp>
+#include <lapidary/retrieval/phf_value_array.hpp>
 
 #include <algorithm>
 #include <array>
@@ -25,7 +25,7 @@
 #include <unordered_set>
 #include <vector>
 
-using namespace maph;
+using namespace lapidary;
 
 namespace {
 

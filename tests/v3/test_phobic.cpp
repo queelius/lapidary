@@ -4,12 +4,12 @@
  */
 
 #include <catch2/catch_test_macros.hpp>
-#include <maph/algorithms/phobic.hpp>
+#include <lapidary/algorithms/phobic.hpp>
 #include <random>
 #include <algorithm>
 #include <set>
 
-using namespace maph;
+using namespace lapidary;
 
 namespace {
 

@@ -4,10 +4,10 @@
  */
 
 #include <catch2/catch_test_macros.hpp>
-#include <maph/concepts/perfect_hash_function.hpp>
+#include <lapidary/concepts/perfect_hash_function.hpp>
 #include <optional>
 
-using namespace maph;
+using namespace lapidary;
 
 namespace {
 

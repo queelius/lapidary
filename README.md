@@ -1,10 +1,10 @@
-# maph
+# lapidary
 
 **Modern Approximate Perfect Hashing.** A C++23 research playground for perfect hash functions and related approximate data structures. Concept-driven: a concept defines the contract, algorithms are interchangeable implementations, benchmarks compare them.
 
 Not a production library. For a production Python package using one of these algorithms (PHOBIC), see [phobic](https://github.com/queelius/phobic).
 
-> **Naming (rename in progress):** this project is being renamed to **lapidary** (the gem-cutter that shapes the constructions of the `bijou` program, which now homes it at `bijou/lapidary`). For now the GitHub remote (`queelius/maph`) and the C++ namespace and include path (`maph::`, `<maph/...>`) still read `maph`; those flip together later, after the codec paper ships. Treat `maph` and `lapidary` as the same project.
+> **Naming:** this project was renamed from **maph** to **lapidary** (the gem-cutter that shapes the constructions of the `bijou` program, which homes it at `bijou/lapidary`). The C++ namespace and include path are now `lapidary::` and `<lapidary/...>`, and the GitHub repository is `queelius/lapidary` (old `queelius/maph` links redirect). Pre-rename commits, citations, and the pinned paper artifact still reference `maph`; treat the two names as the same project.
 
 ## Why
 
@@ -17,8 +17,8 @@ Every perfect hash function satisfies the same concept (`slot_for`, `num_keys`, 
 Header-only. Requires C++23 (GCC 13+ or Clang 16+).
 
 ```bash
-git clone https://github.com/queelius/maph
-cd maph && mkdir build && cd build
+git clone https://github.com/queelius/lapidary
+cd lapidary && mkdir build && cd build
 cmake .. -DBUILD_TESTS=ON -DBUILD_BENCHMARKS=ON
 make -j$(nproc)
 ctest --output-on-failure
@@ -27,15 +27,15 @@ ctest --output-on-failure
 ## Quick look
 
 ```cpp
-#include <maph/algorithms/phobic.hpp>
-#include <maph/composition/perfect_filter.hpp>
+#include <lapidary/algorithms/phobic.hpp>
+#include <lapidary/composition/perfect_filter.hpp>
 
 // Pure PHF: keys to unique slots.
-auto phf = maph::phobic5::builder{}.add_all(keys).build().value();
+auto phf = lapidary::phobic5::builder{}.add_all(keys).build().value();
 auto slot = phf.slot_for("alice");   // 0..range_size()
 
 // PHF plus 16-bit fingerprint: approximate membership + slot access.
-auto pf = maph::perfect_filter<maph::phobic5, 16>::build(std::move(phf), keys);
+auto pf = lapidary::perfect_filter<lapidary::phobic5, 16>::build(std::move(phf), keys);
 if (auto s = pf.slot_for("alice")) { /* in set, unique slot */ }
 pf.contains("alice");   // true
 pf.contains("mallory"); // almost certainly false (FP rate 1/65536)
@@ -44,7 +44,7 @@ pf.contains("mallory"); // almost certainly false (FP rate 1/65536)
 ## What's inside
 
 ```
-include/maph/
+include/lapidary/
     core.hpp                              strong types, error, result<T>
     concepts/                             contracts
         perfect_hash_function.hpp
@@ -78,7 +78,7 @@ The perfect filter beats Bloom whenever `eps < 2^-(c/0.44)`. At PHOBIC's ~2.7 bi
 
 ## Adding an algorithm
 
-One file in `include/maph/algorithms/`. Satisfy `perfect_hash_function`. Add `static_assert(perfect_hash_function<your_type>);`. Add tests modeled on `tests/v3/test_phobic.cpp`. Add a benchmark entry in `bench_phobic.cpp`. Done.
+One file in `include/lapidary/algorithms/`. Satisfy `perfect_hash_function`. Add `static_assert(perfect_hash_function<your_type>);`. Add tests modeled on `tests/v3/test_phobic.cpp`. Add a benchmark entry in `bench_phobic.cpp`. Done.
 
 See `CLAUDE.md` for a more detailed developer guide, `docs/OPTIMIZATION_NOTES.md` for what's left to improve.
 

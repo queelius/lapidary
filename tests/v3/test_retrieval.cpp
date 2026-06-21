@@ -11,11 +11,11 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <maph/algorithms/bbhash.hpp>
-#include <maph/algorithms/phobic.hpp>
-#include <maph/concepts/retrieval.hpp>
-#include <maph/retrieval/phf_value_array.hpp>
-#include <maph/retrieval/ribbon_retrieval.hpp>
+#include <lapidary/algorithms/bbhash.hpp>
+#include <lapidary/algorithms/phobic.hpp>
+#include <lapidary/concepts/retrieval.hpp>
+#include <lapidary/retrieval/phf_value_array.hpp>
+#include <lapidary/retrieval/ribbon_retrieval.hpp>
 
 #include <algorithm>
 #include <cstdint>
@@ -23,7 +23,7 @@
 #include <string>
 #include <vector>
 
-using namespace maph;
+using namespace lapidary;
 
 namespace {
 

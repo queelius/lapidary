@@ -49,7 +49,7 @@ sudo make install
 
 ### Using as a Header-Only Library
 
-Simply copy `include/maph.hpp` to your project:
+Simply copy `include/lapidary.hpp` to your project:
 
 ```cpp
 #include "maph.hpp"
@@ -60,7 +60,7 @@ Simply copy `include/maph.hpp` to your project:
 ```cmake
 # In your CMakeLists.txt
 find_package(maph REQUIRED)
-target_link_libraries(your_target maph::maph)
+target_link_libraries(your_target lapidary::maph)
 ```
 
 ## Quick Start
@@ -73,7 +73,7 @@ target_link_libraries(your_target maph::maph)
 
 int main() {
     // Create database with 1 million slots
-    auto db = maph::create("mydata.maph", 1000000);
+    auto db = lapidary::create("mydata.maph", 1000000);
     
     // Store some data
     db->set("user:1", R"({"name": "Alice", "age": 30})");
@@ -111,10 +111,10 @@ maph stats data.maph
 
 ```cpp
 // Read-write mode
-auto db = maph::open("data.maph");
+auto db = lapidary::open("data.maph");
 
 // Read-only mode (allows multiple readers)
-auto db_ro = maph::open_readonly("data.maph");
+auto db_ro = lapidary::open_readonly("data.maph");
 ```
 
 ### Storing Data (set)
@@ -273,13 +273,13 @@ When creating a database, consider your workload:
 
 ```cpp
 // All static slots (best for known key sets)
-auto db = maph::create("data.maph", 1000000, 1000000);
+auto db = lapidary::create("data.maph", 1000000, 1000000);
 
 // Mixed mode (80% static, 20% dynamic - default)
-auto db = maph::create("data.maph", 1000000, 800000);
+auto db = lapidary::create("data.maph", 1000000, 800000);
 
 // More dynamic slots (better collision handling)
-auto db = maph::create("data.maph", 1000000, 500000);
+auto db = lapidary::create("data.maph", 1000000, 500000);
 ```
 
 ### Memory Prefetching
@@ -289,7 +289,7 @@ For batch operations, maph automatically prefetches:
 ```cpp
 // Manual prefetching for custom patterns
 for (auto& key : keys) {
-    auto [hash, index] = maph::Hash::compute(key, total_slots);
+    auto [hash, index] = lapidary::Hash::compute(key, total_slots);
     __builtin_prefetch(&slots[index], 0, 3);
 }
 // Then process keys...
@@ -356,7 +356,7 @@ db->parallel_mget(keys, callback, threads);
 1. **Read-only sharing**:
    ```cpp
    // Multiple threads can share read-only handle
-   auto db_ro = maph::open_readonly("data.maph");
+   auto db_ro = lapidary::open_readonly("data.maph");
    ```
 
 2. **Write synchronization**:
@@ -374,7 +374,7 @@ db->parallel_mget(keys, callback, threads);
 
 ```cpp
 // Check database creation
-auto db = maph::create("data.maph", 1000000);
+auto db = lapidary::create("data.maph", 1000000);
 if (!db) {
     std::cerr << "Failed to create database\n";
     return 1;
@@ -405,7 +405,7 @@ if (stat("data.maph", &st) != 0) {
 }
 
 // Check file format
-auto db = maph::open("data.maph");
+auto db = lapidary::open("data.maph");
 if (!db) {
     // File corrupted or wrong format
 }
@@ -451,11 +451,11 @@ db->scan([](uint64_t idx, uint32_t hash, auto value) {
 
 ```cpp
 class SessionStore {
-    std::unique_ptr<maph::Maph> db;
+    std::unique_ptr<lapidary::Maph> db;
     
 public:
     SessionStore(const std::string& path, size_t max_sessions) {
-        db = maph::create(path, max_sessions);
+        db = lapidary::create(path, max_sessions);
     }
     
     void save_session(const std::string& session_id, 
@@ -484,12 +484,12 @@ public:
 
 ```cpp
 class Cache {
-    std::unique_ptr<maph::Maph> db;
+    std::unique_ptr<lapidary::Maph> db;
     std::hash<std::string> hasher;
     
 public:
     Cache(size_t capacity) {
-        db = maph::create("cache.maph", capacity);
+        db = lapidary::create("cache.maph", capacity);
     }
     
     void put(const std::string& key, const std::string& value) {
@@ -522,7 +522,7 @@ public:
 ```cpp
 void import_jsonl(const std::string& db_path, 
                  const std::string& jsonl_path) {
-    auto db = maph::open(db_path);
+    auto db = lapidary::open(db_path);
     std::ifstream file(jsonl_path);
     std::string line;
     
@@ -552,7 +552,7 @@ void import_jsonl(const std::string& db_path,
 
 ```cpp
 class DatabaseMonitor {
-    std::unique_ptr<maph::Maph> db;
+    std::unique_ptr<lapidary::Maph> db;
     
 public:
     void print_metrics() {

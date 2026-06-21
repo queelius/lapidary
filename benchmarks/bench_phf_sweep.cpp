@@ -18,9 +18,9 @@
 
 #include "bench_harness.hpp"
 
-#include <maph/algorithms/phobic.hpp>
-#include <maph/algorithms/recsplit.hpp>
-#include <maph/algorithms/bbhash.hpp>
+#include <lapidary/algorithms/phobic.hpp>
+#include <lapidary/algorithms/recsplit.hpp>
+#include <lapidary/algorithms/bbhash.hpp>
 
 #include <chrono>
 #include <cstdlib>
@@ -28,8 +28,8 @@
 #include <string>
 #include <vector>
 
-using namespace maph;
-using namespace maph::bench;
+using namespace lapidary;
+using namespace lapidary::bench;
 
 template<typename PHF, typename BuilderFactory>
 result_row run_one(const std::string& name,
@@ -75,7 +75,7 @@ int main(int argc, char** argv) {
 
     const size_t total_queries = 1'000'000;
 
-    std::cerr << "maph PHF parameter sweep at " << kc << " keys\n\n";
+    std::cerr << "lapidary PHF parameter sweep at " << kc << " keys\n\n";
 
     auto keys = gen_random_keys(kc);
 

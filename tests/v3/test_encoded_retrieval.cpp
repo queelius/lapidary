@@ -11,14 +11,14 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <maph/algorithms/phobic.hpp>
-#include <maph/codecs/dense_codec.hpp>
-#include <maph/codecs/padded_codec.hpp>
-#include <maph/concepts/codec.hpp>
-#include <maph/concepts/retrieval.hpp>
-#include <maph/retrieval/encoded_retrieval.hpp>
-#include <maph/retrieval/phf_value_array.hpp>
-#include <maph/retrieval/ribbon_retrieval.hpp>
+#include <lapidary/algorithms/phobic.hpp>
+#include <lapidary/codecs/dense_codec.hpp>
+#include <lapidary/codecs/padded_codec.hpp>
+#include <lapidary/concepts/codec.hpp>
+#include <lapidary/concepts/retrieval.hpp>
+#include <lapidary/retrieval/encoded_retrieval.hpp>
+#include <lapidary/retrieval/phf_value_array.hpp>
+#include <lapidary/retrieval/ribbon_retrieval.hpp>
 
 #include <algorithm>
 #include <array>
@@ -27,7 +27,7 @@
 #include <string>
 #include <vector>
 
-using namespace maph;
+using namespace lapidary;
 
 namespace {
 

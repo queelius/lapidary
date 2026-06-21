@@ -19,7 +19,7 @@
 
 #pragma once
 
-#include <maph/core.hpp>
+#include <lapidary/core.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -32,7 +32,7 @@
 #include <string>
 #include <vector>
 
-namespace maph::bench {
+namespace lapidary::bench {
 
 // ===== VALUE SINK =====
 //
@@ -353,4 +353,4 @@ public:
     }
 };
 
-} // namespace maph::bench
+} // namespace lapidary::bench

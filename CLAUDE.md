@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-**maph** (Modern Approximate Perfect Hashing) is a C++23 research playground for perfect hash functions and related approximate data structures. The library is organized around concepts: a concept defines a contract; algorithms are interchangeable implementations; benchmarks compare them along concept-relevant axes (bits per key, query latency, build time, false positive rate).
+**lapidary** (formerly **maph**; "Modern Approximate Perfect Hashing") is a C++23 research playground for perfect hash functions and related approximate data structures. The library is organized around concepts: a concept defines a contract; algorithms are interchangeable implementations; benchmarks compare them along concept-relevant axes (bits per key, query latency, build time, false positive rate).
 
-It is not a production library. For Python/R users, see `../phobic/` (standalone C11 package for PHOBIC).
+It is not a production library. For Python/R users, see `../code/phobic/` (standalone C11 package for PHOBIC).
 
 Requires GCC 13+ or Clang 16+ for `std::expected` and C++20 concepts.
 
@@ -40,7 +40,7 @@ CMake options: `BUILD_TESTS`, `BUILD_BENCHMARKS`, `ENABLE_COVERAGE`, `ENABLE_SAN
 Header-only. Every `.hpp` has a single responsibility. Adding a new algorithm is one file plus a benchmark entry.
 
 ```
-include/maph/
+include/lapidary/
     core.hpp                              strong types, error, result<T>
     concepts/
         perfect_hash_function.hpp         slot_for, num_keys, range_size, serialize
@@ -88,7 +88,7 @@ See `docs/OPTIMIZATION_NOTES.md` for what's left to improve.
 
 ## Adding a new algorithm
 
-1. Create `include/maph/algorithms/<name>.hpp` with a class satisfying `perfect_hash_function`.
+1. Create `include/lapidary/algorithms/<name>.hpp` with a class satisfying `perfect_hash_function`.
 2. Provide a nested `builder` satisfying `phf_builder`: `.add()`, `.add_all()`, `.with_seed()`, `.build() -> result<T>`.
 3. Retry with a different seed on build failure. No overflow, no fingerprints (those come from `composition/perfect_filter.hpp`).
 4. Use `detail/serialization.hpp` for the magic/version header; unique `ALGORITHM_ID` (PHOBIC=6).
@@ -98,7 +98,7 @@ See `docs/OPTIMIZATION_NOTES.md` for what's left to improve.
 
 ## Adding a new filter
 
-1. Create `include/maph/filters/<name>.hpp` with a class satisfying `membership_oracle`.
+1. Create `include/lapidary/filters/<name>.hpp` with a class satisfying `membership_oracle`.
 2. `build(keys)` constructs; `verify(key) -> bool` queries.
 3. For serialization, follow the conventions in the other filter headers.
 4. If the filter is composable with a PHF to form an `approximate_map`, it may also be used via `composition/perfect_filter.hpp` (which is currently specialized to `packed_fingerprint_array`).
@@ -115,7 +115,7 @@ See `docs/OPTIMIZATION_NOTES.md` for what's left to improve.
 
 ## Relationship to phobic
 
-`../phobic/` is a standalone Python package with a pure C11 PHOBIC implementation. maph is the C++ research playground; phobic is the production Python artifact. Algorithm work happens in maph; ideas that prove out get ported to phobic if and when they're worth shipping.
+`../code/phobic/` is a standalone Python package with a pure C11 PHOBIC implementation. lapidary is the C++ research playground; phobic is the production Python artifact. Algorithm work happens in lapidary; ideas that prove out get ported to phobic if and when they're worth shipping.
 
 ## Coding standards
 

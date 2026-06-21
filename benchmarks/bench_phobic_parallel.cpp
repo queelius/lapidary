@@ -25,8 +25,8 @@
 
 #include "bench_harness.hpp"
 
-#include <maph/algorithms/phobic.hpp>
-#include <maph/composition/partitioned.hpp>
+#include <lapidary/algorithms/phobic.hpp>
+#include <lapidary/composition/partitioned.hpp>
 
 #include <chrono>
 #include <cstdlib>
@@ -35,8 +35,8 @@
 #include <string>
 #include <vector>
 
-using namespace maph;
-using namespace maph::bench;
+using namespace lapidary;
+using namespace lapidary::bench;
 
 namespace {
 

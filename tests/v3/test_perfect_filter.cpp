@@ -4,13 +4,13 @@
  */
 
 #include <catch2/catch_test_macros.hpp>
-#include <maph/composition/perfect_filter.hpp>
-#include <maph/algorithms/phobic.hpp>
+#include <lapidary/composition/perfect_filter.hpp>
+#include <lapidary/algorithms/phobic.hpp>
 #include <random>
 #include <algorithm>
 #include <cmath>
 
-using namespace maph;
+using namespace lapidary;
 
 namespace {
 

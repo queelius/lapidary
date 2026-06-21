@@ -5,13 +5,13 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <maph/algorithms/phobic.hpp>
-#include <maph/composition/bloomier.hpp>
-#include <maph/filters/binary_fuse_filter.hpp>
-#include <maph/filters/ribbon_filter.hpp>
-#include <maph/filters/xor_filter.hpp>
-#include <maph/retrieval/phf_value_array.hpp>
-#include <maph/retrieval/ribbon_retrieval.hpp>
+#include <lapidary/algorithms/phobic.hpp>
+#include <lapidary/composition/bloomier.hpp>
+#include <lapidary/filters/binary_fuse_filter.hpp>
+#include <lapidary/filters/ribbon_filter.hpp>
+#include <lapidary/filters/xor_filter.hpp>
+#include <lapidary/retrieval/phf_value_array.hpp>
+#include <lapidary/retrieval/ribbon_retrieval.hpp>
 
 #include <algorithm>
 #include <cstdint>
@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-using namespace maph;
+using namespace lapidary;
 
 namespace {
 

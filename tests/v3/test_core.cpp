@@ -4,10 +4,10 @@
  */
 
 #include <catch2/catch_test_macros.hpp>
-#include <maph/core.hpp>
+#include <lapidary/core.hpp>
 #include <type_traits>
 
-using namespace maph;
+using namespace lapidary;
 
 // ===== STRONG TYPES =====
 

@@ -21,13 +21,13 @@
 
 #include "bench_harness.hpp"
 
-#include <maph/algorithms/bbhash.hpp>
-#include <maph/algorithms/chd.hpp>
-#include <maph/algorithms/fch.hpp>
-#include <maph/algorithms/phobic.hpp>
-#include <maph/algorithms/pthash.hpp>
-#include <maph/algorithms/recsplit.hpp>
-#include <maph/algorithms/shock_hash.hpp>
+#include <lapidary/algorithms/bbhash.hpp>
+#include <lapidary/algorithms/chd.hpp>
+#include <lapidary/algorithms/fch.hpp>
+#include <lapidary/algorithms/phobic.hpp>
+#include <lapidary/algorithms/pthash.hpp>
+#include <lapidary/algorithms/recsplit.hpp>
+#include <lapidary/algorithms/shock_hash.hpp>
 
 #include <chrono>
 #include <cstdlib>
@@ -36,8 +36,8 @@
 #include <string>
 #include <vector>
 
-using namespace maph;
-using namespace maph::bench;
+using namespace lapidary;
+using namespace lapidary::bench;
 
 /**
  * Run one algorithm against a key set and collect a full result row.
@@ -160,7 +160,7 @@ int main(int argc, char** argv) {
         }, /*max_keys=*/1'000'000},
     };
 
-    std::cerr << "maph PHF benchmark suite\n"
+    std::cerr << "lapidary PHF benchmark suite\n"
               << "  key counts: ";
     for (auto kc : key_counts) std::cerr << kc << ' ';
     std::cerr << "\n  queries per measurement: " << total_queries << "\n"
