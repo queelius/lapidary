@@ -29,8 +29,8 @@ cmake .. -DBUILD_TESTS=ON -DENABLE_COVERAGE=ON && make -j v3_coverage
 cmake .. -DBUILD_TESTS=ON -DENABLE_SANITIZERS=ON && make -j
 
 # Benchmarks
-./benchmarks/bench_phobic 10000 100000 1000000
-./benchmarks/bench_perfect_hash_compare 1000 10000 100000
+./benchmarks/bench_phf 10000 100000 1000000    # all PHF algorithms, all key scales
+./benchmarks/bench_filter 10000 100000         # membership filters
 ```
 
 CMake options: `BUILD_TESTS`, `BUILD_BENCHMARKS`, `ENABLE_COVERAGE`, `ENABLE_SANITIZERS` (all OFF by default).
@@ -46,10 +46,15 @@ include/lapidary/
         perfect_hash_function.hpp         slot_for, num_keys, range_size, serialize
         membership_oracle.hpp             verify(key) -> bool, bits_per_key, memory_bytes
         approximate_map.hpp               contains, slot_for -> optional, num_keys, range_size
+        retrieval.hpp                     stores a value function v: S -> {0,1}^m
+        codec.hpp                         logical value alphabet V <-> stored bit patterns
     detail/
         serialization.hpp                 phf_serial namespace, magic/version constants
         hash.hpp                          phf_remix (splitmix64), phf_hash_with_seed (FNV-1a+seed)
         fingerprint_hash.hpp              membership_fingerprint (for approximate filters)
+        gf2.hpp                           GF(2)^M linear-algebra toolkit
+        cuckoo_orient.hpp                 cuckoo orientation primitive behind shock_hash
+        packed_value_array.hpp            bit-packed value storage for retrieval/filters
     algorithms/
         phobic.hpp                        PHOBIC, pilot-based (2024)
         recsplit.hpp                      RecSplit, recursive splitting
@@ -57,27 +62,45 @@ include/lapidary/
         bbhash.hpp                        Multi-level bitsets + rank queries
         fch.hpp                           Fox-Chazelle-Heath displacement
         pthash.hpp                        PTHash (limited to small key sets)
+        shock_hash.hpp                    ShockHash (Lehmann-Sanders-Walzer), cuckoo-based
     filters/
         packed_fingerprint.hpp            k-bit fingerprints packed by slot
         xor_filter.hpp                    3-wise xor filter (standalone membership oracle)
+        binary_fuse_filter.hpp            binary fuse filter (Graf-Lemire)
         ribbon_filter.hpp                 Homogeneous ribbon retrieval
+    retrieval/
+        phf_value_array.hpp               PHF slot -> packed value array
+        ribbon_retrieval.hpp              ribbon_filter generalized to user-provided values
+        encoded_retrieval.hpp             any retrieval composed with any codec
+    codecs/
+        dense_codec.hpp                   no free codespace: every M-bit pattern decodes
+        padded_codec.hpp                  patterns 0..k-1 for an alphabet of size k
+        prefix_codec.hpp                  prefix codewords per logical value
     composition/
         perfect_filter.hpp                PHF + packed_fingerprint = approximate_map
+        padded_phf.hpp                    minimal PHF wrapped to a padded range
+        partitioned.hpp                   sharded PHF over inner per-shard PHFs
+        bloomier.hpp                      Bloomier map: stored values for members
 ```
 
 ## Concepts
 
 **`perfect_hash_function`**: `slot_for(key) -> slot_index` (non-optional). For keys in the build set, returns a unique slot in `[0, range_size())`. For keys not in the set, returns an arbitrary valid index. No membership verification happens at this layer.
 
-**`membership_oracle`**: `verify(key) -> bool`. Approximate membership with bounded false positive rate. xor_filter and ribbon_filter are standalone oracles.
+**`membership_oracle`**: `verify(key) -> bool`. Approximate membership with bounded false positive rate. xor_filter and ribbon_filter answer membership standalone, though neither currently satisfies the formal concept: their `bits_per_key(key_count)` takes an argument where the concept requires a nullary `bits_per_key()`.
 
 **`approximate_map`**: `contains(key) -> bool` plus `slot_for(key) -> optional<slot_index>`. Combines a PHF with membership verification. `perfect_filter<PHF, FPBits>` is the canonical instance. Space: `c + log2(1/eps)` bits/key where `c` is the PHF's space. Beats Bloom filters (`1.44 * log2(1/eps)`) when `eps < 2^-(c/0.44)`. At c=2.7 (PHOBIC), that's `eps < 1.4%`.
 
-## Algorithms at a glance (from bench_phobic, pure PHF bits/key)
+**`retrieval`**: stores a value function `v: S -> {0,1}^m` over the build set. phf_value_array, ribbon_retrieval, and encoded_retrieval implement it.
+
+**`codec`**: mediates between a user's logical value alphabet V and the bit patterns a retrieval stores; implementations in `codecs/` (dense, padded, prefix).
+
+## Algorithms at a glance (from bench_phf, pure PHF bits/key)
 
 | Algorithm | Bits/key | Query | Notes |
 |-----------|---------:|------:|-------|
-| PHOBIC    | ~2.7     | fast  | Best space. Slow build at scale (pilot search). |
+| ShockHash | ~1.5 (128) / ~2.1 (64) | med | Non-minimal (range ~1.85x at 1M); best raw bits/key; needs load-factor back-off at scale. |
+| PHOBIC    | ~2.7     | fast  | Best space among minimal PHFs. Slow build at scale (pilot search). |
 | BBHash    | ~6 (theoretical) / ~27 (current 3-level) | fast  | O(1) rank queries. NumLevels=3 too few for >100K. |
 | PTHash    | ~81      | fast  | Limited to small key sets (<100 in current impl). |
 | RecSplit  | ~96      | med   | Simplified implementation; far from paper's 1.8 bits/key. |
@@ -94,7 +117,7 @@ See `docs/OPTIMIZATION_NOTES.md` for what's left to improve.
 4. Use `detail/serialization.hpp` for the magic/version header; unique `ALGORITHM_ID` (PHOBIC=6).
 5. Add `static_assert(perfect_hash_function<your_type>);` at the bottom of the file.
 6. Test: follow the pattern in `tests/v3/test_phobic.cpp` (bijectivity, space, determinism, serialization round-trip, `perfect_filter` composition).
-7. Benchmark: add a case to `benchmarks/bench_phobic.cpp`.
+7. Benchmark: add a case to `benchmarks/bench_phf.cpp`.
 
 ## Adding a new filter
 
@@ -105,13 +128,13 @@ See `docs/OPTIMIZATION_NOTES.md` for what's left to improve.
 
 ## Testing
 
-**Catch2 v3**. One test file per header. Tags: `[core]`, `[phobic]`, `[recsplit]`, `[chd]`, `[bbhash]`, `[fch]`, `[pthash]`, `[packed]`, `[xor]`, `[ribbon]`, `[perfect_filter]`, `[phf_concept]`, `[membership]`.
+**Catch2 v3**. One test file per header. Tags follow the component name (`[core]`, `[phobic]`, `[bbhash]`, `[ribbon]`, `[binary_fuse]`, `[shock_hash]`, `[bloomier]`, `[gf2]`, `[retrieval]`, `[prefix_codec]`, ...); list them all with `./tests/v3/test_v3_all_in_one --list-tags`.
 
 `test_v3_all_in_one` is an aggregate target that compiles all test sources together (used by coverage).
 
 ## Current state
 
-60/60 tests passing. No pre-existing failures (they were all in the removed mmap storage layer).
+176/176 tests passing (ctest, verified 2026-07-01). No pre-existing failures (they were all in the removed mmap storage layer).
 
 ## Relationship to phobic
 
