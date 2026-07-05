@@ -65,7 +65,7 @@ include/lapidary/
         shock_hash.hpp                    ShockHash (Lehmann-Sanders-Walzer), cuckoo-based
     filters/
         packed_fingerprint.hpp            k-bit fingerprints packed by slot
-        xor_filter.hpp                    3-wise xor filter (standalone membership oracle)
+        xor_filter.hpp                    3-wise xor filter (standalone membership; see Concepts caveat)
         binary_fuse_filter.hpp            binary fuse filter (Graf-Lemire)
         ribbon_filter.hpp                 Homogeneous ribbon retrieval
     retrieval/
